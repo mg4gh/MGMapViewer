@@ -58,21 +58,25 @@ public abstract class DGraphAlgorithm implements GraphAlgorithm {
                 routeIntermediatesObservable.notifyObservers(null);
             }
         }).start();
-        MultiPointModel mpm =  performAlgo((DApproach) sourceApproachModel, (DApproach) targetApproachModel, costLimit, refreshRequired, relaxedList);
-        if ((mpm instanceof MultiPointModelImpl mpmi) && (mpmi.size() > 2)){
-            MultiPointModelImpl mpmi2 = new MultiPointModelImpl(); // copy, but remove duplicates
-            Iterator<PointModel> itMpm = mpmi.iterator();
-            PointModel lastPM = null;
-            while (itMpm.hasNext()){
-                PointModel currentPM = itMpm.next();
-                if (!currentPM.equals(lastPM)){
-                    mpmi2.addPoint(currentPM);
+        MultiPointModel mpm;
+        try {
+            mpm =  performAlgo((DApproach) sourceApproachModel, (DApproach) targetApproachModel, costLimit, refreshRequired, relaxedList);
+            if ((mpm instanceof MultiPointModelImpl mpmi) && (mpmi.size() > 2)){
+                MultiPointModelImpl mpmi2 = new MultiPointModelImpl(); // copy, but remove duplicates
+                Iterator<PointModel> itMpm = mpmi.iterator();
+                PointModel lastPM = null;
+                while (itMpm.hasNext()){
+                    PointModel currentPM = itMpm.next();
+                    if (!currentPM.equals(lastPM)){
+                        mpmi2.addPoint(currentPM);
+                    }
+                    lastPM = currentPM;
                 }
-                lastPM = currentPM;
+                mpm = mpmi2;
             }
-            mpm = mpmi2;
+        } finally {
+            running = false;
         }
-        running = false;
         synchronized (DGraphAlgorithm.this){
             DGraphAlgorithm.this.notify();
         }

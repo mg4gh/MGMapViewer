@@ -304,7 +304,6 @@ public class DGraphTile implements Graph {
         this.statistics = statistics;
         this.smoothingDistance = smoothingDistance;
 
-        DGraphTile.initStatics();
         tileIdx = DGraphTileFactory.getTileIdx(tile.tileX, tile.tileY);
 
         bBox = BBox.fromBoundingBox(this.tile.getBoundingBox());
@@ -321,6 +320,7 @@ public class DGraphTile implements Graph {
     }
 
     public void setupStarted(){
+        DGraphTile.initStatics();
         state = State.INIT_FROM_SCRATCH;
         waValueIndexMap = new HashMap<>();
     }
@@ -338,6 +338,8 @@ public class DGraphTile implements Graph {
             double lon1 = PointModelUtil.roundMD(latLongs[i-1].longitude);
             double lat2 = PointModelUtil.roundMD(latLongs[i].latitude);
             double lon2 = PointModelUtil.roundMD(latLongs[i].longitude);
+
+            if ((lat1 == lat2) && (lon1 == lon2)) continue; // no segment, when start and end identically (happend at Hornisgrinde, Bismarckturm)
 
             bBox.clip(lat1, lon1, lat2, lon2, clipRes); // clipRes contains the clip result
             lat2 = clipRes.getLat();
@@ -456,6 +458,7 @@ public class DGraphTile implements Graph {
                     reduceGraph(iNode, nNode); // drop nNode, replace neighbours with those from iNode
                 } else if (iNode.border == 0){
                     reduceGraph(nNode, iNode); // drop iNode, replace neighbours with those from nNode
+                    break; // abort nNode loop for given iNode, since iNode doesn't exist any more in the graph
                 } else { // cannot drop both nodes (since they are border nodes)
                     // ==> just connect; accept potential problem with routing hints
                     addSegment((short)-1, (short)-1, iNode, nNode); // neighbours are in the potential tile connect area - this should be large enough
@@ -494,8 +497,10 @@ public class DGraphTile implements Graph {
         }
         // finally set nIdx to invalid
         nNode.flags = 0;
+        if (nNode.neighbourCnt != 0) {
+            mgLog.e("Inconsistency detected: "+this+" iNode="+iNode+" nNode="+nNode+" nNode.neighbourCnt="+nNode.neighbourCnt+" nNode.neighbour="+nNode.neighbour);
+        }
         nNode.neighbour = null; // not necessary, but for defensive approach
-        assert (nNode.neighbourCnt == 0);
     }
 
     boolean checkCommonWay(ExDNode node1, ExDNode node2){
@@ -713,6 +718,10 @@ public class DGraphTile implements Graph {
                     double distance2LastHeightRelevant = 0;
 
                     while (true) { // follow the neighbours until next FIX point - try to mark relevant points HEIGHT_RELEVANT; and all on the path as VISITED
+                        if (neighbour == null){ // should never happen
+                            mgLog.e("Inconsistency detected: node="+node+" aNeighbour="+aNeighbour);
+                            break;
+                        }
                         smoothList.add(neighbour);
                         ExDNode neighbourNode = neighbour.neighbourNode;
                         distance2LastHeightRelevant += neighbour.distance;
@@ -730,7 +739,6 @@ public class DGraphTile implements Graph {
                             neighbourNode.setFlags(ND_FLAG_HEIGHT_RELEVANT);
                             lastHeightRelevantPoint = neighbourNode;
                             lastHeightRelevantPointEle = neighbourNodeEle;
-//                            lastHeightRelevantPointSLIdx = neighbourNodeSLIdx;
                             minHeight = neighbourNodeEle;
                             maxHeight = neighbourNodeEle;
                             distance2LastHeightRelevant = 0;
