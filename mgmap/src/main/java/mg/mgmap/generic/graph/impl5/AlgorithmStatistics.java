@@ -18,17 +18,22 @@ public class AlgorithmStatistics {
     int maxPrioQueueSize = 0;
 
 
-    long fixNanos = 0;
-    long smoothNanos = 0;
-    long setupNanos = 0; // includes fix and smooth
+    long fixNanos = 0; // summerize time in fixGraph of DGraphTile
+    long smoothNanos = 0; // summerize time in smooth of DGraphTile
+    long setupNanos = 0; // // summerize time from start of setupStarted till end of setupFinished of DGraphTile (includes fix and smooth)
+    long loadNanos = 0; // summerize time for calls to wayProvider.getWays() in DGraphTileFactory
+    long addNanos = 0; // summerize time for calls to wayProvider.getWays() in DGraphTileFactory
 
     @NonNull
     @Override
     public String toString() {
-        return String.format(Locale.ENGLISH, "AlgorithmStatistics{  duration=%dms " +
-                        "\n cntTotal=%d cntRelaxed=%d cntSettled=%d resultPathLength=%d matchCost=%.6f removedNodeRefs=%d fixMs=%.1fms smooth=%.1fms setupMs=%.1fms " +
-                        "\n dNodeRefCnt=%d prioQueueSize=%d maxPrioQueueSize=%d",
-                duration, cntTotal, cntRelaxed, cntSettled, resultPathLength, matchCost, removedNodeRefs, fixNanos/1000000.0, smoothNanos/1000000.0, setupNanos/1000000.0,
-                dNodeRefCnt,prioQueueSize,maxPrioQueueSize);
+        return String.format(Locale.ENGLISH, """
+                        
+                        duration=%dms fixMs=%.1fms smooth=%.1fms setupMs=%.1fms loadMs=%.1fms addMs=%.1fms
+                        cntTotal=%d cntRelaxed=%d cntSettled=%d resultPathLength=%d matchCost=%.6f
+                        removedNodeRefs=%d, dNodeRefCnt=%d prioQueueSize=%d maxPrioQueueSize=%d""",
+                duration, fixNanos/1000000.0, smoothNanos/1000000.0, setupNanos/1000000.0, loadNanos/1000000.0, addNanos/1000000.0,
+                cntTotal, cntRelaxed, cntSettled, resultPathLength, matchCost,
+                removedNodeRefs, dNodeRefCnt,prioQueueSize,maxPrioQueueSize);
     }
 }

@@ -9,7 +9,7 @@ public class Config {
 
     static final int LOW_MEMORY_THRESHOLD = 2;
 
-    static int CACHE_LIMIT = 1000;
+    static int CACHE_LIMIT = 3000;
     static byte ZOOM_LEVEL = 14;
 
 }

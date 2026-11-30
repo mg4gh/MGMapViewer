@@ -269,8 +269,7 @@ public class DGraphTileFactory implements GraphFactory {
                     Tile tile = new Tile(tileX, tileY, zoomLevel, tileSize);
                     dGraphTile = new DGraphTile(tile, elevationProvider, statistics, smoothingDistance);
                     if (!persistentCache.get(dGraphTile)){
-                        loadGGraphTile(dGraphTile);
-//                        persistentCache.put(dGraphTile);
+                        loadDGraphTile(dGraphTile);
                     }
                     tileCache.put(tileX, tileY, dGraphTile);
                 }
@@ -279,15 +278,16 @@ public class DGraphTileFactory implements GraphFactory {
         return dGraphTile;
     }
 
-    public void loadGGraphTile(DGraphTile dGraphTile){
+    public void loadDGraphTile(DGraphTile dGraphTile){
         mgLog.d(()->"Load tileX=" + dGraphTile.tile.tileX + " tileY=" + dGraphTile.tile.tileY + " (" + tileCache.size() + ")");
+        long startLoad = System.nanoTime();
         List<Way> ways = wayProvider.getWays(dGraphTile.tile);
+        statistics.loadNanos += (System.nanoTime() - startLoad);
         dGraphTile.setupStarted();
         for (Way way : ways) {
             if (wayProvider.isWayForRouting(way)){
 
                 WayAttributs wayAttributs = WayAttributesManager.getWayAttributs(way);
-//                WayAttributs wayAttributs = new WayAttributs(way);
                 dGraphTile.addLatLongs( wayAttributs, way.latLongs[0]);
 
                 // now setup rawWays

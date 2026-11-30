@@ -292,13 +292,12 @@ public class DGraphTile implements Graph {
     NativeBuffer naBuNeighbours = null;
 
     private final WriteablePointModel clipRes = new WriteablePointModelImpl();
-    long creationNanos;
+    long setupStartNanos;
     long accessTime = 0; // used for cache
     HashMap <Long, Short> waValueIndexMap = null;
     short wayIdx = 0; // raw Idx of way in tile - different from wayAttributesIdx
 
     public DGraphTile(Tile tile, ElevationProvider elevationProvider, AlgorithmStatistics statistics, double smoothingDistance){
-        this.creationNanos = System.nanoTime();
         this.elevationProvider = elevationProvider;
         this.tile = tile;
         this.statistics = statistics;
@@ -322,10 +321,12 @@ public class DGraphTile implements Graph {
     public void setupStarted(){
         DGraphTile.initStatics();
         state = State.INIT_FROM_SCRATCH;
+        this.setupStartNanos = System.nanoTime();
         waValueIndexMap = new HashMap<>();
     }
 
     public void addLatLongs(WayAttributs wayAttributes, LatLong[] latLongs) {
+        long startAdd = System.nanoTime();
         Short wayAttributesIdx = waValueIndexMap.get(wayAttributes.getWaValue());
         if (wayAttributesIdx == null){
             wayAttributesIdx = (short)wayAttributesList.size();
@@ -352,6 +353,7 @@ public class DGraphTile implements Graph {
             }
         }
         wayIdx++;
+        statistics.addNanos += (System.nanoTime() - startAdd);
     }
 
     public void setupFinished(){
@@ -386,7 +388,7 @@ public class DGraphTile implements Graph {
         initialNodeMap.clear();
         graphModified = true;
         state = State.FILLED;
-        statistics.setupNanos += (System.nanoTime() - creationNanos);
+        statistics.setupNanos += (System.nanoTime() - setupStartNanos);
     }
 
     void addSegment(short wayAttributesIdx, short wayIdx, double lat1, double long1, double lat2, double long2){

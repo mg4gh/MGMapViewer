@@ -376,14 +376,8 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     }
 
     public String getResult(){
-        String res = "\n";
-        res += String.format(Locale.GERMAN, "%s  tiles: %d, graphNodes: %d, relaxed: %d, settled: %d, duration %dms, removedNodeRefs=%d\n",this.getClass().getSimpleName(),
-                graph.getTileCount(), statistics.cntTotal, statistics.cntRelaxed, statistics.cntSettled, statistics.duration, statistics.removedNodeRefs);
-        if (matchNode.tileIdx == 0){
-            res += "no path found";
-        } else {
-            res += String.format(Locale.GERMAN,"target path found - hop count=%d cost=%.2f", statistics.resultPathLength, statistics.matchCost);
-        }
+        String res = "\n"+((matchNode.tileIdx == 0)?"no path found":"target path found") +"  tiles="+graph.getTileCount();
+        res += graph.dGraphTileFactory.renewStatistics().toString();
         return res;
     }
 
