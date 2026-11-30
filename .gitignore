@@ -98,3 +98,6 @@ lint/tmp/
 #ssh for copy to pi
 .ssh
 
+#ideas
+todo_local.txt
+
