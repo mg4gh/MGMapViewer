@@ -48,8 +48,7 @@ public class HgtProviderImpl implements HgtProvider{
     private final Properties hgtSize = new Properties();
 
     private final Handler timer;
-//    private final LruCache<String, HgtBuffer> hgtCache;
-    // Instead of using a LruCache now each hgt buffer will be supervised and dropped out, if access time is above 30s
+    // Instead of using a LruCache now each hgt buffer will be supervised and dropped out, if last access time is above a limit
     private final ArrayList<HgtBuffer> hgtBuffers = new ArrayList<>();
     private final ArrayList<HgtBuffer> hgtBuffers2Delete = new ArrayList<>();
 
@@ -59,10 +58,11 @@ public class HgtProviderImpl implements HgtProvider{
             if (hgtBuffers.isEmpty()){
                 timer.postDelayed(ttCheckHgts, 35*1000L);
             } else {
+                long lastAccessLimit = (hgtBuffers.size() > 1)? 30_000_000_000L : 300_000_000_000L;
                 for (HgtBuffer hgtBuffer : hgtBuffers){
                     long now = System.nanoTime();
                     long access = hgtBuffer.getAccessNanos();
-                    if ( (now-access) >= 30_000_000_000L){
+                    if ( (now-access) >= lastAccessLimit){
                         hgtBuffers2Delete.add(hgtBuffer);
                     }
                 }
@@ -96,14 +96,7 @@ public class HgtProviderImpl implements HgtProvider{
         }
         timer = new Handler(Looper.getMainLooper());
         timer.postDelayed(ttCheckHgts, 60*1000L);
-        useSB = application.getPrefCache().get("HgtProvider.useSB", false);
-//        hgtCache = new LruCache<>(4){
-//            @Override
-//            protected void entryRemoved(boolean evicted, String key, HgtBuffer oldValue, HgtBuffer newValue) {
-//                super.entryRemoved(evicted, key, oldValue, newValue);
-//                mgLog.i("drop from LRUCache: key="+key);
-//            }
-//        };
+        useSB = application.getPrefCache().get("HgtProvider.useSB", true);
     }
 
     public void loadHgt(MGMapActivity activity, boolean all, ArrayList<String> hgtNames, String layerName, HgtGridView hgtGridView){
@@ -258,6 +251,7 @@ public class HgtProviderImpl implements HgtProvider{
     }
 
     public HgtBuffer getHgtBufInternal(String hgtName) {
+        long start = System.nanoTime();
         HgtBuffer buf = null;
         try {
             File hgtFile = persistenceManager.getHgtFile(hgtName);
@@ -282,6 +276,7 @@ public class HgtProviderImpl implements HgtProvider{
             mgLog.e(e);
             buf = null; // but if so, prevent accessing inconsistent data
         }
+        mgLog.d("load HgtBuffer "+hgtName+" : "+((System.nanoTime()-start)/1_000_000)+"ms");
         return buf;
     }
 
