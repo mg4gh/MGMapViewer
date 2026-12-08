@@ -75,7 +75,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         double verDistance = PointModelUtil.verticalDistance(am.approachNode, node);
         verDistance = reverse?-verDistance:verDistance;
         double cost = routingProfile.getCost(wayAttributes, (float)distance, (float)verDistance, is12PrimaryDirection);
-        double heuristic = heuristic(reverse, node);
+        double heuristic = - 0.999 * cost; // don't use real heuristic here - rather make sure that start entries are settled right at the beginning - this is necessary for optimised settle of whole segments
         short directedNeighbourIdx = reverse?dGraphTile.getNbReverseIdx(neighbourIdx):neighbourIdx;
         int neighbourRefIdx = DGraphTile.findFreeERefIdx();
         DNodeRef ref = DGraphTile.eRefs[neighbourRefIdx].init(am.tileIdx, directedNeighbourIdx, reverse, cost, heuristic);
@@ -143,26 +143,42 @@ public class BidirectionalAStar extends DGraphAlgorithm {
 
             short neighbourIdx = -1; // start relax all neighbours
             while ((neighbourIdx = (neighbourIdx==-1)?graphTile.getNdNeighbourIdx(nodeIdx):graphTile.getNbNextNeighbourIdx(neighbourIdx)) != -1){
-                short neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(neighbourIdx);
-                byte border = graphTile.getNbBorder(neighbourIdx);
-                DGraphTile neighbourGraphTile = (border==0)?graphTile:graphTile.neighbourTiles[border];
-                assert (neighbourGraphTile != null):"neighbourGraphTile is null - "+graphTile+" border="+border;
-                if (neighbourGraphTile.isNdSettled(neighbourNodeIdx, ref.isReverse())) continue; // neighbourNode in own direction is already settled
-                neighbourGraphTile.getNodeData(neighbourNode, neighbourNodeIdx);
+                boolean cont = false;
+                double currentCost = ref.getCost();
+                short neighbourNodeIdx;
+                DGraphTile neighbourGraphTile;
+                byte border;
+                short directedNeighbourIdx = -1;
+                short aNeighbourIdx = neighbourIdx;
+                while ( true ){ // try to handle whole segment, not just single neighbour
+                    neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(aNeighbourIdx);
+                    border = graphTile.getNbBorder(aNeighbourIdx);
+                    neighbourGraphTile = (border==0)?graphTile:graphTile.neighbourTiles[border];
+                    assert (neighbourGraphTile != null):"neighbourGraphTile is null - "+graphTile+" border="+border;
+                    if (neighbourGraphTile.isNdSettledOrOneNb(neighbourNodeIdx, ref.isReverse())) { cont = true; break;} // neighbourNode in own direction is already settled? Or dead end?
 
+                    directedNeighbourIdx = ref.isReverse()?graphTile.getNbReverseIdx(aNeighbourIdx):aNeighbourIdx;
 
-                short directedNeighbourIdx = ref.isReverse()?graphTile.getNbReverseIdx(neighbourIdx):neighbourIdx;
+                    float costToNeighbour = graphTile.getNbCost(directedNeighbourIdx);
+                    if (costToNeighbour < 0){
+                        short wayAttributesIdx = graphTile.getNbWayAttributesIdx(directedNeighbourIdx);
+                        WayAttributs wayAttributs = (wayAttributesIdx==-1)?null:graphTile.wayAttributesList.get(wayAttributesIdx);
+                        float distance = graphTile.getNbDistance(directedNeighbourIdx);
+                        float vertDistance = graphTile.getNbVertDistance(directedNeighbourIdx);
+                        costToNeighbour = routingProfile.getCost(wayAttributs, distance, vertDistance, graphTile.isNbPrimaryDirection(directedNeighbourIdx));
+                        graphTile.setNbCost(directedNeighbourIdx, costToNeighbour);
+                    }
+                    currentCost += costToNeighbour;
 
-                float costToNeighbour = graphTile.getNbCost(directedNeighbourIdx);
-                if (costToNeighbour < 0){
-                    short wayAttributesIdx = graphTile.getNbWayAttributesIdx(directedNeighbourIdx);
-                    WayAttributs wayAttributs = (wayAttributesIdx==-1)?null:graphTile.wayAttributesList.get(wayAttributesIdx);
-                    float distance = graphTile.getNbDistance(directedNeighbourIdx);
-                    float vertDistance = graphTile.getNbVertDistance(directedNeighbourIdx);
-                    costToNeighbour = routingProfile.getCost(wayAttributs, distance, vertDistance, graphTile.isNbPrimaryDirection(directedNeighbourIdx));
-                    graphTile.setNbCost(directedNeighbourIdx, costToNeighbour);
+                    if ((source.tileIdx == target.tileIdx) && (target.tileIdx == ref.tileIdx)) break;
+                    short bNeighbourIdx = neighbourGraphTile.oppositeNeighbour(neighbourNodeIdx,graphTile.getNbReverseIdx(aNeighbourIdx));
+                    if (bNeighbourIdx == -1) break;
+                    aNeighbourIdx = bNeighbourIdx;
+                    graphTile.setNdRef(neighbourNodeIdx, ref.isReverse(), directedNeighbourIdx);
+                    graphTile.setNdSettled(neighbourNodeIdx, ref.isReverse());
                 }
-                double currentCost = ref.getCost() + costToNeighbour; // calc cost on current relaxed path
+                if (cont) continue; // take next neighbourIdx
+
                 // create new prioQueue entry, if there is currently none or if the current relaxed path has better cost
                 short oldNeighbourRefIdx = neighbourGraphTile.getNdRef(neighbourNodeIdx, ref.isReverse());
                 if ((oldNeighbourRefIdx == -1) || (DGraphTile.eRefs[DGraphTile.eRefIdx(oldNeighbourRefIdx)].getCost() > currentCost)) { // OK, is better  - create new prioQueue entry
@@ -179,12 +195,13 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                         break;
                     }
                     DNodeRef dNodeRef = DGraphTile.eRefs[neighbourRefIdx];
-                    //  in case of border transit replace directedNeighbourIdx with the corresponding idx in neighbour tile (needed the find path back)
+                    //  in case of border transit replace directedNeighbourIdx with the corresponding idx in neighbour tile (needed to find path back)
                     if (border != 0){
                         short neighbourIdxInNeighbourTile = neighbourGraphTile.findNeighbourIdx(neighbourNodeIdx, Border.oppositeBorder(border), node);
                         directedNeighbourIdx = ref.isReverse()?neighbourIdxInNeighbourTile:neighbourGraphTile.getNbReverseIdx(neighbourIdxInNeighbourTile);
                         assert (directedNeighbourIdx != -1);
                     }
+                    neighbourGraphTile.getNodeData(neighbourNode, neighbourNodeIdx);
                     dNodeRef.init(neighbourGraphTile.tileIdx, directedNeighbourIdx, ref.isReverse(), currentCost, heuristic(ref.isReverse(), neighbourNode));
                     neighbourGraphTile.setNdRef(neighbourNodeIdx, ref.isReverse(), (short)neighbourRefIdx);
 

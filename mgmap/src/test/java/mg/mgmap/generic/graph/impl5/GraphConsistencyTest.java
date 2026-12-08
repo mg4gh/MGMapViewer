@@ -21,7 +21,6 @@ import mg.mgmap.application.util.ElevationProviderImplHelper2;
 import mg.mgmap.application.util.HgtProvider2;
 import mg.mgmap.application.util.WayProviderHelper;
 import mg.mgmap.generic.graph.GraphAlgorithm;
-import mg.mgmap.generic.graph.WayAttributesManager;
 import mg.mgmap.generic.model.MultiPointModel;
 import mg.mgmap.generic.model.PointModel;
 import mg.mgmap.generic.model.PointModelImpl;
@@ -100,9 +99,6 @@ public class GraphConsistencyTest {
 
             distance = PointModelUtil.distance(mpm1);
             System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
-            AlgorithmStatistics statistics = graphTileFactory.renewStatistics();
-            System.out.printf(Locale.ENGLISH, "%s\n", statistics);
-            System.out.printf(Locale.ENGLISH, "waMap.size=%d\n", WayAttributesManager.waMap.size());
 
             if (algorithm instanceof BidirectionalAStar bas){
                 assert (bas.rc == 0);
@@ -164,8 +160,6 @@ public class GraphConsistencyTest {
             }
             distance = PointModelUtil.distance(mpm1);
             System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
-            AlgorithmStatistics statistics = graphTileFactory.renewStatistics();
-            System.out.printf(Locale.ENGLISH, "%s\n", statistics);
         }
         System.out.printf(Locale.ENGLISH, "************************************* end 1  *****************************************************\n");
         for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();

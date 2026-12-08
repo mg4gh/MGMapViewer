@@ -54,6 +54,7 @@ public class DGraphTile implements Graph {
     static byte ND_FLAG_HEIGHT_RELEVANT = 0x08;
     static byte ND_FW_SETTLED = 0x10;
     static byte ND_RV_SETTLED = 0x20;
+    static byte ND_ONE_NB = 0x40;
 
     void addNode(short dLa, short dLo, float ele, float eleAcc, byte flags, byte border, short neighbourIdx){
         nodesBuffer.putShort(dLa);
@@ -69,7 +70,7 @@ public class DGraphTile implements Graph {
     String nodeToString(short nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
         nodesBuffer.position( nodeIdx * NODE_SIZE);
-        return String.format(Locale.ENGLISH, "nodeIdx=%04d lat=%02.6f lon=%02.6f ele=%+05.2f eleAcc=%+05.1f flags=%02x border=%02x neighbourIdx=%05d  ref=%04X revRef=%04X ",
+        return String.format(Locale.ENGLISH, "nodeIdx=%04d lat=%02.6f lon=%02.6f ele=%+05.2f eleAcc=%+05.1f border=%02x flags=%02x neighbourIdx=%05d  ref=%04X revRef=%04X ",
                 nodeIdx, LaLo.md2d(minLa+nodesBuffer.getShort()), LaLo.md2d(minLo+nodesBuffer.getShort()), nodesBuffer.getFloat(), nodesBuffer.getFloat(), nodesBuffer.get(), nodesBuffer.get(), nodesBuffer.getShort(), nodesBuffer.getShort(), nodesBuffer.getShort());
     }
 
@@ -110,14 +111,18 @@ public class DGraphTile implements Graph {
     boolean isNdSettled(short nodeIdx, boolean reverse){
         return (nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET) & (reverse?ND_RV_SETTLED:ND_FW_SETTLED)) != 0;
     }
+    boolean isNdSettledOrOneNb(short nodeIdx, boolean reverse){
+        return (nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET) & ((reverse?ND_RV_SETTLED:ND_FW_SETTLED) | ND_ONE_NB)) != 0;
+    }
     void setNdSettled(short nodeIdx, boolean reverse){
         byte flags = getNdFlags(nodeIdx);
         flags |= reverse?ND_RV_SETTLED:ND_FW_SETTLED;
         setNdFlags(nodeIdx, flags);
     }
-    void setNdUnsettled(short nodeIdx){ // reset means alway to reset fw and rv direction
+    @SuppressWarnings("lossy-conversions")
+    void setNdUnsettled(short nodeIdx){ // reset means always to reset fw and rv direction
         byte flags = getNdFlags(nodeIdx);
-        flags &= ND_FLAG_VALID;
+        flags &= ~(ND_FW_SETTLED | ND_RV_SETTLED);
         setNdFlags(nodeIdx, flags);
     }
     byte getNdBorder(short nodeIdx){
@@ -366,7 +371,9 @@ public class DGraphTile implements Graph {
         nodesBuffer = naBuNodes.getBuffer();
         for (int i=0; i<initialNodeCnt; i++){
             ExDNode node = eNodes[i];
-            addNode(node.dla, node.dlo, node.getEle(), node.getEleAcc(), (byte)(node.flags & ND_FLAG_VALID), node.border, node.neighbour==null?-1:node.neighbour.neighbourIdx);
+            byte flags = (byte)(node.flags & ND_FLAG_VALID);
+            if ((node.neighbourCnt == 1) && (node.border == 0)) flags |= ND_ONE_NB;
+            addNode(node.dla, node.dlo, node.getEle(), node.getEleAcc(), flags , node.border, node.neighbour==null?-1:node.neighbour.neighbourIdx);
             node.neighbour = null;
         }
         nodesBufferClone = nodesBuffer.duplicate();
@@ -817,6 +824,7 @@ public class DGraphTile implements Graph {
     }
 
     public short oppositeNeighbour(short nodeIdx, short givenNeighbourIdx){
+        if (getNdBorder(nodeIdx) != 0) return -1; // segment always ends at border
         short firstNeighbour = getNdNeighbourIdx(nodeIdx);
         if (firstNeighbour == -1) return -1; // no neighbour
         short secondNeighbour = getNbNextNeighbourIdx(firstNeighbour);
