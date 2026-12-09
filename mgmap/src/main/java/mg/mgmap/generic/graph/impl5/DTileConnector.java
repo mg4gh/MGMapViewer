@@ -219,6 +219,7 @@ public class DTileConnector {
         short nextNeighbourIdx2 = tile2.getNdNeighbourIdx(nodeIdx2);
         tile2.addNeighbourAt(neighbourIdxTile2, nodeIdx1, nextNeighbourIdx2,(short)-1, oppositeBorder, flags, distance, -vertDistance);
         tile2.addNeighbour(nodeIdx2,(short)-1,(short)-1, border, flags, distance, vertDistance); // add reverse neighbour
+        tile2.setNdNeighbourIdx(nodeIdx2,neighbourIdxTile2);
     }
 
 }
