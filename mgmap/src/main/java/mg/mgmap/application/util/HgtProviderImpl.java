@@ -276,7 +276,7 @@ public class HgtProviderImpl implements HgtProvider{
             mgLog.e(e);
             buf = null; // but if so, prevent accessing inconsistent data
         }
-        mgLog.d("load HgtBuffer "+hgtName+" : "+((System.nanoTime()-start)/1_000_000)+"ms");
+        mgLog.d("load HgtBuffer (useSB="+useSB.getValue()+") "+hgtName+" : "+((System.nanoTime()-start)/1_000_000)+"ms");
         return buf;
     }
 
