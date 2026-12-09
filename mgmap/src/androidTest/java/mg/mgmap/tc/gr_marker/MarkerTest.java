@@ -53,6 +53,7 @@ public class MarkerTest extends BaseTestCase {
 //        AppWatcher.INSTANCE.getObjectWatcher().expectWeaklyReachable(mgMapActivity, "mgMapActivityObject");
         mgMapActivity.runOnUiThread(() -> initPos(mgMapActivity, new PointModelImpl(54.422888,13.448283),(byte) 14));
         setCursorToCenterPos();
+        mgMapActivity.getGraphFactory().clearCache();
         SystemClock.sleep(2000);
 
         addRegex(".*onClick mi_marker_edit.*");
@@ -102,6 +103,7 @@ public class MarkerTest extends BaseTestCase {
         MGMapActivity mgMapActivity = waitForActivity(MGMapActivity.class);
         mgMapActivity.runOnUiThread(() -> initPos(mgMapActivity, new PointModelImpl(54.422888, 13.448283), (byte) 14));
         setCursorToCenterPos();
+        mgMapActivity.getGraphFactory().clearCache();
         SystemClock.sleep(2000);
 
         addRegex(".*onClick mi_marker_edit.*");
@@ -135,6 +137,7 @@ public class MarkerTest extends BaseTestCase {
 //        AppWatcher.INSTANCE.getObjectWatcher().expectWeaklyReachable(mgMapActivity, "mgMapActivityObject");
         mgMapActivity.runOnUiThread(() -> initPos(mgMapActivity, new PointModelImpl(54.422888,13.448283),(byte) 14));
         setCursorToCenterPos();
+        mgMapActivity.getGraphFactory().clearCache();
         SystemClock.sleep(2000);
 
         addRegex(".*onClick mi_marker_edit.*");
