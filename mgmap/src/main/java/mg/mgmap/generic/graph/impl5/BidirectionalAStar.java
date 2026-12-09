@@ -199,7 +199,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     if (border != 0){
                         short neighbourIdxInNeighbourTile = neighbourGraphTile.findNeighbourIdx(neighbourNodeIdx, Border.oppositeBorder(border), node);
                         directedNeighbourIdx = ref.isReverse()?neighbourIdxInNeighbourTile:neighbourGraphTile.getNbReverseIdx(neighbourIdxInNeighbourTile);
-                        assert (directedNeighbourIdx != -1);
+                        assert (directedNeighbourIdx >= 0);
                     }
                     neighbourGraphTile.getNodeData(neighbourNode, neighbourNodeIdx);
                     dNodeRef.init(neighbourGraphTile.tileIdx, directedNeighbourIdx, ref.isReverse(), currentCost, heuristic(ref.isReverse(), neighbourNode));
@@ -225,14 +225,16 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             }
 
             if (ref.isReverse()){
-                if (ref.getHeuristic() < bestReverseHeuristicValue){
+                if ((ref.tileIdx != target.tileIdx) && (ref.getHeuristic() < bestReverseHeuristicValue)){
                     bestReverseHeuristicNode.init(node);
                     bestReverseHeuristicValue = ref.getHeuristic();
+                    mgLog.d(String.format(Locale.ENGLISH, "bestReverseHeuristicValue=%.4f %s",bestReverseHeuristicValue, bestReverseHeuristicNode));
                 }
             } else {
-                if (ref.getHeuristic() < bestHeuristicValue){
+                if ((ref.tileIdx != source.tileIdx) && (ref.getHeuristic() < bestHeuristicValue)){
                     bestHeuristicNode.init(node);
                     bestHeuristicValue = ref.getHeuristic();
+                    mgLog.d(String.format(Locale.ENGLISH, "bestHeuristicValue=%.4f %s",bestHeuristicValue, bestHeuristicNode));
                 }
             }
 
