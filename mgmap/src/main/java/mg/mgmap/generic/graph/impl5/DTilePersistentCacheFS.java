@@ -1,10 +1,18 @@
 package mg.mgmap.generic.graph.impl5;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import mg.mgmap.application.util.NativeBuffer;
 import mg.mgmap.application.util.PersistenceManager;
@@ -39,13 +47,42 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
     }
 
     @Override
-    public void service() {
-        // TODO Implement mechanism that prevents that the persistent cache becomes to large
-        // - define meta Object per File with path,size,accessTime
-        // - loop over all cache files and create a sorted tree of such meta objects.
-        // - according to the targeted cache size define wich part of the tree shall be dropped
-        // - remove files accordingly
-        // - do this procedure only, if minimum time after last check is reached
+    public synchronized void service() {
+        if (cacheDir == null) return;
+        long start = System.nanoTime();
+        TreeMap<String, Long> cacheMap = new TreeMap<>();
+        Path pCacheDir = cacheDir.toPath();
+        try (Stream<Path> paths = Files.walk(pCacheDir)) {
+            paths.filter(Files::isRegularFile)
+                    .forEach(path -> {
+                        try {
+                            BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
+                            Path sub = pCacheDir.relativize(path);
+                            cacheMap.put(attrs.lastAccessTime().toMillis()+"_"+sub, attrs.size());
+                        } catch (IOException e) { mgLog.e(e.getMessage()); }
+                    });
+        } catch (Exception e){
+            mgLog.e(e.getMessage());
+        }
+        long initialTotalSize = 0;
+        for (long size : cacheMap.values()){
+            initialTotalSize += size;
+        }
+        long currentTotalSize = initialTotalSize;
+        int numFiles = cacheMap.size();
+        Iterator<Map.Entry<String, Long>> iterator = cacheMap.entrySet().iterator();
+        while (iterator.hasNext() && currentTotalSize > Config.PERSISTENT_CACHE_SERVICE_THRESHOLD) {
+            Map.Entry<String, Long> entry = iterator.next();
+            String[] keyParts = entry.getKey().split("_");
+            Path fullPath = pCacheDir.resolve(keyParts[1]);
+            try {
+                if (Files.deleteIfExists(fullPath)) {
+                    currentTotalSize -= entry.getValue();
+                    numFiles--;
+                }
+            } catch (IOException e) { mgLog.e(e.getMessage()); }
+        }
+        mgLog.d("PersistentCache service duration (in ms): "+(System.nanoTime()-start)/1_000_000+" initalSize="+initialTotalSize+" initalFiles="+cacheMap.size()+" "+" currentSize="+currentTotalSize+" currentFiles="+numFiles);
     }
 
     @Override
