@@ -23,6 +23,7 @@ import java.io.File;
 import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import mg.mgmap.activity.mgmap.MapViewerBase;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
@@ -68,6 +69,7 @@ public class DGraphTileFactory implements GraphFactory {
     DTilePersistentCache persistentCache = null;
 
     AlgorithmStatistics statistics = new AlgorithmStatistics();
+    AtomicBoolean serviceIsRunning = new AtomicBoolean(false);
 
 
 
@@ -143,15 +145,19 @@ public class DGraphTileFactory implements GraphFactory {
     //   -> check if tileCache size is above the configured limit; reduce if necessary
     //   -> check, if persistent cache is above its configured limit; reduce if necessary
     public void serviceCache(){
-        new Thread(() -> {
-            try {
-                tileCache.getAll().stream().filter(t->t.graphModified).forEach(t-> persistentCache.put(t));
-                tileCache.service();
-                persistentCache.service();
-            } catch (Exception e) {
-                mgLog.e(e);
-            }
-        }).start();
+        if (!serviceIsRunning.getAndSet(true)){
+            new Thread(() -> {
+                try {
+                    tileCache.getAll().stream().filter(t->t.graphModified).forEach(t-> persistentCache.put(t));
+                    tileCache.service();
+                    persistentCache.service();
+                } catch (Exception e) {
+                    mgLog.e(e);
+                } finally {
+                    serviceIsRunning.set(false);
+                }
+            }).start();
+        }
     }
 
     ArrayList<DGraphTile> getCached(){
@@ -233,10 +239,12 @@ public class DGraphTileFactory implements GraphFactory {
         DApproach bestApproach = new DApproach();
         DNode pmApproach = new DNode();
 
+        mgLog.d("calcApproach iteration start");
         ArrayList<DGraphTile> tiles = getDGraphTileList(posBBox);
         for (DGraphTile dGraphTile : tiles) {
             dGraphTile.bestApproach(pos, bestApproach, pmApproach, closeThreshold);
         }
+        mgLog.d("calcApproach iteration end");
         return (bestApproach.distance > closeThreshold)?null:bestApproach;
     }
 
