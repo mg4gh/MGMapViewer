@@ -12,4 +12,6 @@ public class Config {
     static int CACHE_LIMIT = 3000;
     static byte ZOOM_LEVEL = 14;
 
+//    static long PERSISTENT_CACHE_SERVICE_THRESHOLD = 3_000_000L;
+    static long PERSISTENT_CACHE_SERVICE_THRESHOLD = 3_000_000_000L;
 }
