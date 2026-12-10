@@ -141,14 +141,17 @@ public class DGraphTileFactory implements GraphFactory {
     // serviceCache is called after a calcRouting, so now is a good point to
     //   -> check for modified tiles that should be saved persistent
     //   -> check if tileCache size is above the configured limit; reduce if necessary
+    //   -> check, if persistent cache is above its configured limit; reduce if necessary
     public void serviceCache(){
-        try {
-            tileCache.getAll().stream().filter(t->t.graphModified).forEach(t-> persistentCache.put(t));
-            tileCache.service();
-            persistentCache.service();
-        } catch (Exception e) {
-            mgLog.e(e);
-        }
+        new Thread(() -> {
+            try {
+                tileCache.getAll().stream().filter(t->t.graphModified).forEach(t-> persistentCache.put(t));
+                tileCache.service();
+                persistentCache.service();
+            } catch (Exception e) {
+                mgLog.e(e);
+            }
+        }).start();
     }
 
     ArrayList<DGraphTile> getCached(){

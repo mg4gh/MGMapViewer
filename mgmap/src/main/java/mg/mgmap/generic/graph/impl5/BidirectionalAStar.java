@@ -228,13 +228,13 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                 if ((ref.tileIdx != target.tileIdx) && (ref.getHeuristic() < bestReverseHeuristicValue)){
                     bestReverseHeuristicNode.init(node);
                     bestReverseHeuristicValue = ref.getHeuristic();
-                    mgLog.d(String.format(Locale.ENGLISH, "bestReverseHeuristicValue=%.4f %s",bestReverseHeuristicValue, bestReverseHeuristicNode));
+//                    mgLog.d(String.format(Locale.ENGLISH, "bestReverseHeuristicValue=%.4f %s",bestReverseHeuristicValue, bestReverseHeuristicNode));
                 }
             } else {
                 if ((ref.tileIdx != source.tileIdx) && (ref.getHeuristic() < bestHeuristicValue)){
                     bestHeuristicNode.init(node);
                     bestHeuristicValue = ref.getHeuristic();
-                    mgLog.d(String.format(Locale.ENGLISH, "bestHeuristicValue=%.4f %s",bestHeuristicValue, bestHeuristicNode));
+//                    mgLog.d(String.format(Locale.ENGLISH, "bestHeuristicValue=%.4f %s",bestHeuristicValue, bestHeuristicNode));
                 }
             }
 
