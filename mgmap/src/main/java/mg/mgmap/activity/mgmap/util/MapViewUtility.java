@@ -71,7 +71,7 @@ public class MapViewUtility {
     }
 
     public double getCloseThresholdForZoomLevel(double limit) {
-        // TODO: Better meke close threshold double - rather big impact
+        // TODO: Better make close threshold double - rather big impact
         return Math.max(1, Math.min(limit, getCloseThresholdForZoomLevel()));
     }
 
