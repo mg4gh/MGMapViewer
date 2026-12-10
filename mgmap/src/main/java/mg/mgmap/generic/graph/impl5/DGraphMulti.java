@@ -115,7 +115,7 @@ public class DGraphMulti implements Graph {
     private void use(DGraphTile dGraphTile){
         if (!dGraphTile.used){
             dGraphTile.resetNodeRefs();
-            dGraphTile.used = true;
+            dGraphTile.setUsed(true);
             useCnt++;
             mgLog.d("use tileX="+dGraphTile.tile.tileX+" tileY="+dGraphTile.tile.tileY+" size: "+useCnt);
         }
@@ -134,7 +134,7 @@ public class DGraphMulti implements Graph {
     public void finalizeUsage(){
         mgLog.d("finalizeUsage A cntUsed="+cntUsed());
         for (DGraphTile dGraphTile : dGraphTileFactory.getCached()){
-            dGraphTile.used = false;
+            dGraphTile.setUsed(false);
         }
         useCnt = 0;
         mgLog.d("finalizeUsage E cntUsed="+cntUsed());

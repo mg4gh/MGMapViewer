@@ -88,71 +88,72 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
     @Override
     public synchronized void put(DGraphTile tile) {
         if (cacheDir == null) return;
+        //noinspection SynchronizationOnLocalVariableOrMethodParameter
+        synchronized(tile){
+            if (tile.used) return; // tile is already in use again
+            // keep files deterministic
+            // TODO check, if a separate array of refs would make more sense - no need to persist this data
+            tile.resetNodeRefs();
+            // Here are multiple aspects relevant - first again, keep files deterministic
+            // otherwise it would be necessary to keep track obout the used profile
+            // Would it make sense to store cost separately (in a profile related File??)
+            // At the end rather not, high effort and low performance gain
+            tile.resetCosts();
 
-        // keep files deterministic
-        // TODO check, if a separate array of refs would make more sense - no need to persist this data
-        tile.resetNodeRefs();
-        // Here are multiple aspects relevant - first again, keep files deterministic
-        // otherwise it would be necessary to keep track obout the used profile
-        // Would it make sense to store cost separately (in a profile related File??)
-        // At the end rather not, high effort and low performance gain
-        tile.resetCosts();
+            int numWayAttributes = tile.wayAttributesList.size();
+            int headerBufSize = headerSize + 8*numWayAttributes;
+            ByteBuffer buf = ByteBuffer.allocate(headerSize + 8*numWayAttributes);
+            buf.putShort((short)tile.tile.tileY);
+            buf.putShort((short)tile.tile.tileX);
+            buf.putInt(tile.initialNodeCnt);
+            buf.putInt(tile.maxNodeCnt);
+            buf.putInt(tile.initialNeighbourCnt);
+            buf.putInt(tile.maxNeighbourCnt);
+            buf.putInt(numWayAttributes);
+            buf.putLong(tile.neighbourConnected); // use long to have proper alignment
 
-        int numWayAttributes = tile.wayAttributesList.size();
-        int headerBufSize = headerSize + 8*numWayAttributes;
-        ByteBuffer buf = ByteBuffer.allocate(headerSize + 8*numWayAttributes);
-        buf.putShort((short)tile.tile.tileY);
-        buf.putShort((short)tile.tile.tileX);
-        buf.putInt(tile.initialNodeCnt);
-        buf.putInt(tile.maxNodeCnt);
-        buf.putInt(tile.initialNeighbourCnt);
-        buf.putInt(tile.maxNeighbourCnt);
-        buf.putInt(numWayAttributes);
-        buf.putLong(tile.neighbourConnected); // use long to have proper alignment
-
-        for (WayAttributs wa : tile.wayAttributesList){
-            buf.putLong(wa.getWaValue());
-        }
-        buf.flip();
-
-        File ydir = new File(cacheDir, String.valueOf(tile.tile.tileY));
-        if (!ydir.exists()){
-            if (!ydir.mkdirs()) return; // cannot create directory -> return
-        }
-        File fTile = new File(ydir, String.valueOf(tile.tile.tileX));
-
-
-        try (FileChannel channel = FileChannel.open(
-                fTile.toPath(),
-                StandardOpenOption.CREATE,
-                StandardOpenOption.WRITE,
-                StandardOpenOption.TRUNCATE_EXISTING)) {
-
-            int res = channel.write(buf);
-            assert (res == headerBufSize);
-
-            ByteBuffer nodesBuffer = tile.nodesBuffer.duplicate();
-            nodesBuffer.position(0);
-            nodesBuffer.limit(nodesBuffer.capacity());
-            res = 0;
-            while (nodesBuffer.hasRemaining()) {
-                res += channel.write(nodesBuffer);
+            for (WayAttributs wa : tile.wayAttributesList){
+                buf.putLong(wa.getWaValue());
             }
-            assert (res == tile.nodesBuffer.capacity());
+            buf.flip();
 
-            ByteBuffer neighboursBuffer = tile.neighboursBuffer.duplicate();
-            neighboursBuffer.position(0);
-            neighboursBuffer.limit(neighboursBuffer.capacity());
-            res = 0;
-            while (neighboursBuffer.hasRemaining()) {
-                res += channel.write(neighboursBuffer);
+            File ydir = new File(cacheDir, String.valueOf(tile.tile.tileY));
+            if (!ydir.exists()){
+                if (!ydir.mkdirs()) return; // cannot create directory -> return
             }
-            assert (res == tile.neighboursBuffer.capacity()):" res="+res+" tile.neighboursBuffer.capacity()="+tile.neighboursBuffer.capacity();
-            tile.graphModified = false;
-        } catch (Exception e) {
-            mgLog.e(e);
-        }
+            File fTile = new File(ydir, String.valueOf(tile.tile.tileX));
 
+            try (FileChannel channel = FileChannel.open(
+                    fTile.toPath(),
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE,
+                    StandardOpenOption.TRUNCATE_EXISTING)) {
+
+                int res = channel.write(buf);
+                assert (res == headerBufSize);
+
+                ByteBuffer nodesBuffer = tile.nodesBuffer.duplicate();
+                nodesBuffer.position(0);
+                nodesBuffer.limit(nodesBuffer.capacity());
+                res = 0;
+                while (nodesBuffer.hasRemaining()) {
+                    res += channel.write(nodesBuffer);
+                }
+                assert (res == tile.nodesBuffer.capacity());
+
+                ByteBuffer neighboursBuffer = tile.neighboursBuffer.duplicate();
+                neighboursBuffer.position(0);
+                neighboursBuffer.limit(neighboursBuffer.capacity());
+                res = 0;
+                while (neighboursBuffer.hasRemaining()) {
+                    res += channel.write(neighboursBuffer);
+                }
+                assert (res == tile.neighboursBuffer.capacity()):" res="+res+" tile.neighboursBuffer.capacity()="+tile.neighboursBuffer.capacity();
+                tile.graphModified = false;
+            } catch (Exception e) {
+                mgLog.e(e);
+            }
+        }
     }
 
     @Override

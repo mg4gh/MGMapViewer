@@ -239,12 +239,10 @@ public class DGraphTileFactory implements GraphFactory {
         DApproach bestApproach = new DApproach();
         DNode pmApproach = new DNode();
 
-        mgLog.d("calcApproach iteration start");
         ArrayList<DGraphTile> tiles = getDGraphTileList(posBBox);
         for (DGraphTile dGraphTile : tiles) {
             dGraphTile.bestApproach(pos, bestApproach, pmApproach, closeThreshold);
         }
-        mgLog.d("calcApproach iteration end");
         return (bestApproach.distance > closeThreshold)?null:bestApproach;
     }
 

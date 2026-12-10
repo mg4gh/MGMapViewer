@@ -273,6 +273,36 @@ public class GraphConsistencyTest {
     }
 
 
+    @Test
+    public void test06_1() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
+        MGLog.setUnittest(true);
+
+        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
+        elevationProvider.getPrefBicubicInterpolation().setValue(true);
+        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
+        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
+        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
+
+        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
+        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
+        mmds.addMapDataStore(mds, false, false);
+        WayProvider wayProvider = new WayProviderHelper(mmds);
+
+        Pref<Boolean> prefWayDetails = new Pref<>(false);
+        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
+        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
+        Pref<String> prefSmoothDistance = new Pref<>("32");
+        File cacheDir = new File("cache_local");
+        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(cacheDir, wayProvider,elevationProvider,prefWayDetails,
+                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
+
+        PointModel pm1 = new PointModelImpl(49.406135, 8.6777335); // Heidelberg
+        DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+        assert (dpm1 != null);
+        assert (dpm1.getApproachNode() != null);
+
+    }
 
 
 }

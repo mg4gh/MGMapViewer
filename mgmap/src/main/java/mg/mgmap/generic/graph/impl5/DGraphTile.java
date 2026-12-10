@@ -42,6 +42,7 @@ public class DGraphTile implements Graph {
     static int ND_ELE_OFFSET = 4;
     @SuppressWarnings("unused")
     static int ND_ELEACC_OFFSET = 8;
+    static int ND_SUBTILE_OFFSET = 10;
     static int ND_BORDER_OFFSET = 12;
     static int ND_FLAGS_OFFSET = 13;
     static int ND_NEIGHBOUR_OFFSET = 14;
@@ -56,11 +57,14 @@ public class DGraphTile implements Graph {
     static byte ND_RV_SETTLED = 0x20;
     static byte ND_ONE_NB = 0x40;
 
-    void addNode(short dLa, short dLo, float ele, float eleAcc, byte flags, byte border, short neighbourIdx){
+    static short SUBTILE_STEPS = 8;
+
+    void addNode(short dLa, short dLo, float ele, float eleAcc, short subtile, byte flags, byte border, short neighbourIdx){
         nodesBuffer.putShort(dLa);
         nodesBuffer.putShort(dLo);
         nodesBuffer.putFloat(ele);
-        nodesBuffer.putFloat(eleAcc);
+        nodesBuffer.putShort(floatEleAccToShort(eleAcc));
+        nodesBuffer.putShort(subtile);
         nodesBuffer.put(border);
         nodesBuffer.put(flags);
         nodesBuffer.putShort(neighbourIdx);
@@ -70,14 +74,14 @@ public class DGraphTile implements Graph {
     String nodeToString(short nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
         nodesBuffer.position( nodeIdx * NODE_SIZE);
-        return String.format(Locale.ENGLISH, "nodeIdx=%04d lat=%02.6f lon=%02.6f ele=%+05.2f eleAcc=%+05.1f border=%02x flags=%02x neighbourIdx=%05d  ref=%04X revRef=%04X ",
-                nodeIdx, LaLo.md2d(minLa+nodesBuffer.getShort()), LaLo.md2d(minLo+nodesBuffer.getShort()), nodesBuffer.getFloat(), nodesBuffer.getFloat(), nodesBuffer.get(), nodesBuffer.get(), nodesBuffer.getShort(), nodesBuffer.getShort(), nodesBuffer.getShort());
+        return String.format(Locale.ENGLISH, "nodeIdx=%04d lat=%02.6f lon=%02.6f ele=%+05.2f eleAcc=%+05.1f subtile=%04X border=%02x flags=%02x neighbourIdx=%05d  ref=%04X revRef=%04X ",
+                nodeIdx, LaLo.md2d(minLa+nodesBuffer.getShort()), LaLo.md2d(minLo+nodesBuffer.getShort()), nodesBuffer.getFloat(), shortEleAccToFloat(nodesBuffer.getShort()), nodesBuffer.getShort(), nodesBuffer.get(), nodesBuffer.get(), nodesBuffer.getShort(), nodesBuffer.getShort(), nodesBuffer.getShort());
     }
 
     DNode getNode(short nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
         nodesBuffer.position(NODE_SIZE * nodeIdx);
-        return new DNode(tileIdx,nodeIdx,minLa+nodesBuffer.getShort(),minLo+nodesBuffer.getShort(),nodesBuffer.getFloat(),nodesBuffer.getFloat());
+        return new DNode(tileIdx,nodeIdx,minLa+nodesBuffer.getShort(),minLo+nodesBuffer.getShort(),nodesBuffer.getFloat(),shortEleAccToFloat(nodesBuffer.getShort()),nodesBuffer.getShort());
     }
     void getNodeData(DNode node, short nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
@@ -87,7 +91,8 @@ public class DGraphTile implements Graph {
         node.setLa(minLa+nodesBuffer.getShort());
         node.setLo(minLo+nodesBuffer.getShort());
         node.setEle(nodesBuffer.getFloat());
-        node.setEleAcc(nodesBuffer.getFloat());
+        node.setEleAcc(shortEleAccToFloat(nodesBuffer.getShort()));
+        node.subtile = nodesBuffer.getShort();
     }
 
     double getNdLat(short nodeIdx){
@@ -98,6 +103,9 @@ public class DGraphTile implements Graph {
     }
     float getNdEle(short nodeIdx){
         return nodesBuffer.getFloat(NODE_SIZE * nodeIdx + ND_ELE_OFFSET);
+    }
+    short getNdSubtiles(short nodeIdx){
+        return nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_SUBTILE_OFFSET);
     }
     byte getNdFlags(short nodeIdx){
         return nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET);
@@ -146,6 +154,13 @@ public class DGraphTile implements Graph {
 
     void setNdRef(short nodeIdx, boolean reverse, short refIdx){
         nodesBuffer.putShort(NODE_SIZE *nodeIdx + (reverse?ND_RV_REF_OFFSET:ND_FW_REF_OFFSET), refIdx);
+    }
+
+    static short floatEleAccToShort(float eleAcc){
+        return (eleAcc==PointModel.NO_ACC)?-1:(short)(eleAcc * PointModelUtil.ELE_FACTOR);
+    }
+    static float shortEleAccToFloat(short eleAcc){
+        return (eleAcc==-1)?PointModel.NO_ACC:eleAcc / PointModelUtil.ELE_FACTOR;
     }
 
 
@@ -272,6 +287,7 @@ public class DGraphTile implements Graph {
     final int tileIdx;
     final BBox bBox;
     final int minLa,minLo,maxLa,maxLo;
+    final short stepLa, stepLo;
 
     private final ArrayList<MultiPointModel> rawWays = new ArrayList<>();
     final ArrayList<WayAttributs> wayAttributesList = new ArrayList<>();
@@ -315,6 +331,8 @@ public class DGraphTile implements Graph {
         minLo = LaLo.d2md(bBox.minLongitude);
         maxLa = LaLo.d2md(bBox.maxLatitude);
         maxLo = LaLo.d2md(bBox.maxLongitude);
+        stepLa = (short)((maxLa - minLa)/SUBTILE_STEPS + 1);
+        stepLo = (short)((maxLo - minLo)/SUBTILE_STEPS + 1);
 
         initialNodeCnt = 0;
         initialNeighbourCnt = 0;
@@ -365,6 +383,7 @@ public class DGraphTile implements Graph {
         waValueIndexMap = null;
         fixGraph();
         smooth(smoothingDistance);
+        setSubtiles();
 
         maxNodeCnt = initialNodeCnt;
         naBuNodes = new NativeBuffer(this+" nodes filled", (long) maxNodeCnt * NODE_SIZE);
@@ -373,7 +392,7 @@ public class DGraphTile implements Graph {
             ExDNode node = eNodes[i];
             byte flags = (byte)(node.flags & ND_FLAG_VALID);
             if ((node.neighbourCnt == 1) && (node.border == 0)) flags |= ND_ONE_NB;
-            addNode(node.dla, node.dlo, node.getEle(), node.getEleAcc(), flags , node.border, node.neighbour==null?-1:node.neighbour.neighbourIdx);
+            addNode(node.dla, node.dlo, node.getEle(), node.getEleAcc(), node.subtile, flags , node.border, node.neighbour==null?-1:node.neighbour.neighbourIdx);
             node.neighbour = null;
         }
         nodesBufferClone = nodesBuffer.duplicate();
@@ -441,6 +460,35 @@ public class DGraphTile implements Graph {
         initialNeighbourCnt += 2;
     }
 
+
+    void setSubtiles(){
+        for (int idx=0; idx<initialNodeCnt; idx++){
+            ExDNode node = eNodes[idx];
+            if (node.hasFlags(ND_FLAG_VALID)){
+                int minLaIdx = node.dla/stepLa;
+                int maxLaIdx = minLaIdx;
+                int minLoIdx = node.dlo/stepLo;
+                int maxLoIdx = minLoIdx;
+                for (ExDNeighbour neighbour = node.getNeighbour(); neighbour != null; neighbour = neighbour.nextNeighbour){
+                    ExDNode neighbourNode = neighbour.neighbourNode;
+                    int neighbourLaIdx = neighbourNode.dla/stepLa;
+                    int neighbourLoIdx = neighbourNode.dlo/stepLo;
+                    minLaIdx = Math.min(minLaIdx, neighbourLaIdx);
+                    maxLaIdx = Math.max(maxLaIdx, neighbourLaIdx);
+                    minLoIdx = Math.min(minLoIdx, neighbourLoIdx);
+                    maxLoIdx = Math.max(maxLoIdx, neighbourLoIdx);
+                }
+                int laIdxs = 0, loIdxs = 0;
+                for (int i=0; i<SUBTILE_STEPS; i++){
+                    if ((minLaIdx <= i) && (i<=maxLaIdx)) laIdxs |= (1<<i);
+                    if ((minLoIdx <= i) && (i<=maxLoIdx)) loIdxs |= (1<<i);
+                }
+                node.subtile = (short)((laIdxs << SUBTILE_STEPS) + loIdxs);
+            } else {
+                node.subtile = 0;
+            }
+        }
+    }
 
     void fixGraph(){
         if (initialNodeCnt == 0) return;
@@ -612,8 +660,22 @@ public class DGraphTile implements Graph {
     }
 
     void bestApproach(PointModel pos, DApproach bestApproach, WriteablePointModel pmTempApproach, int closeThreshold) {
+        double closeDeltaLat = PointModelUtil.latitudeDistance(closeThreshold);
+        double closeDeltaLon = PointModelUtil.longitudeDistance(closeThreshold, pos.getLat());
+        int closeMaxLaIdx = Math.max( Math.min( (LaLo.d2md( pos.getLat() + closeDeltaLat ) - minLa) / stepLa, SUBTILE_STEPS -1), 0);
+        int closeMinLaIdx = Math.max( Math.min( (LaLo.d2md( pos.getLat() - closeDeltaLat ) - minLa) / stepLa, SUBTILE_STEPS -1), 0);
+        int closeMaxLoIdx = Math.max( Math.min( (LaLo.d2md( pos.getLon() + closeDeltaLon ) - minLo) / stepLo, SUBTILE_STEPS -1), 0);
+        int closeMinLoIdx = Math.max( Math.min( (LaLo.d2md( pos.getLon() - closeDeltaLon ) - minLo) / stepLo, SUBTILE_STEPS -1), 0);
+
+        int laIdxs = (1<<closeMinLaIdx) | (1<<closeMaxLaIdx); // assume at most 1 as diff of min and max
+        int loIdxs = (1<<closeMinLoIdx) | (1<<closeMaxLoIdx);
+
         for (short nodeIdx = 0; nodeIdx < initialNodeCnt; nodeIdx++) {
-            if (!isNdValid(nodeIdx)) continue;
+            short subtile = getNdSubtiles(nodeIdx);
+            int subtileLaIdxs = subtile >> 8;
+            int subtileLoIdxs = subtile & 0xff;
+            if ( ((subtileLaIdxs & laIdxs) == 0) || ((subtileLoIdxs & loIdxs) == 0) ) continue;
+             // don't need to check if node is valid, since subtile value for invalid nodes is 0
             short neighbourIdx = getNdNeighbourIdx(nodeIdx);
             double nodeLat = getNdLat(nodeIdx);
             double nodeLon = getNdLon(nodeIdx);
@@ -862,6 +924,9 @@ public class DGraphTile implements Graph {
 //        return sb.toString();
 //    }
 
+    synchronized void setUsed(boolean used){
+        this.used = used;
+    }
 
     public void destroy(){
         if (!state.equals(State.DESTROYED)){
