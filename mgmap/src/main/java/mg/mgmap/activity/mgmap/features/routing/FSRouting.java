@@ -258,7 +258,7 @@ public class FSRouting extends FeatureService {
             while (runRouteCalcThread){
                 try {
                     synchronized (FSRouting.this){
-                        FSRouting.this.wait(100);
+                        FSRouting.this.wait(50);
                     }
                     if (refreshRequired.get() > 0){
                         if (lastRefreshRequired == refreshRequired.get()){ // no further refreshRequest within the last 100ms -> start calculation
@@ -535,6 +535,7 @@ public class FSRouting extends FeatureService {
                 wpm.setLon(pos.getLon());
                 wpm.setEle(pos.getEle());
             } else {
+                getApplication().getElevationProvider().setElevation(wpm);
                 mgLog.i("optimize "+wpm + " no approach");
             }
         }
