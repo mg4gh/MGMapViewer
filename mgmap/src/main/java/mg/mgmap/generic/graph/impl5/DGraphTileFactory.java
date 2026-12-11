@@ -146,7 +146,7 @@ public class DGraphTileFactory implements GraphFactory {
     //   -> check, if persistent cache is above its configured limit; reduce if necessary
     public void serviceCache(){
         if (!serviceIsRunning.getAndSet(true)){
-            new Thread(() -> {
+            Thread thread = new Thread(() -> {
                 try {
                     tileCache.getAll().stream().filter(t->t.graphModified).forEach(t-> persistentCache.put(t));
                     tileCache.service();
@@ -156,7 +156,9 @@ public class DGraphTileFactory implements GraphFactory {
                 } finally {
                     serviceIsRunning.set(false);
                 }
-            }).start();
+            });
+            thread.setPriority(3);
+            thread.start();
         }
     }
 

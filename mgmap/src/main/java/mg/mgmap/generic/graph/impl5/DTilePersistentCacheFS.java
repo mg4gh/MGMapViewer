@@ -47,7 +47,7 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
     }
 
     @Override
-    public synchronized void service() {
+    public void service() {
         if (cacheDir == null) return;
         long start = System.nanoTime();
         TreeMap<String, Long> cacheMap = new TreeMap<>();
@@ -76,9 +76,11 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             String[] keyParts = entry.getKey().split("_");
             Path fullPath = pCacheDir.resolve(keyParts[1]);
             try {
-                if (Files.deleteIfExists(fullPath)) {
-                    currentTotalSize -= entry.getValue();
-                    numFiles--;
+                synchronized (this){
+                    if (Files.deleteIfExists(fullPath)) {
+                        currentTotalSize -= entry.getValue();
+                        numFiles--;
+                    }
                 }
             } catch (IOException e) { mgLog.e(e.getMessage()); }
         }
