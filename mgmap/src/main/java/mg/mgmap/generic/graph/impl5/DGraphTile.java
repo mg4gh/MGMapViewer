@@ -667,8 +667,9 @@ public class DGraphTile implements Graph {
         int closeMaxLoIdx = Math.max( Math.min( (LaLo.d2md( pos.getLon() + closeDeltaLon ) - minLo) / stepLo, SUBTILE_STEPS -1), 0);
         int closeMinLoIdx = Math.max( Math.min( (LaLo.d2md( pos.getLon() - closeDeltaLon ) - minLo) / stepLo, SUBTILE_STEPS -1), 0);
 
-        int laIdxs = (1<<closeMinLaIdx) | (1<<closeMaxLaIdx); // assume at most 1 as diff of min and max
-        int loIdxs = (1<<closeMinLoIdx) | (1<<closeMaxLoIdx);
+        int laIdxs = 0, loIdxs = 0;
+        for (int idx = closeMinLaIdx; idx <= closeMaxLaIdx; idx++) laIdxs |= 1<<idx;
+        for (int idx = closeMinLoIdx; idx <= closeMaxLoIdx; idx++) loIdxs |= 1<<idx;
 
         for (short nodeIdx = 0; nodeIdx < initialNodeCnt; nodeIdx++) {
             short subtile = getNdSubtiles(nodeIdx);
