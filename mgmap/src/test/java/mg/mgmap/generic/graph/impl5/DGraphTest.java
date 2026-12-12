@@ -285,7 +285,7 @@ public class DGraphTest {
     }
 
     @Test
-    public void testDGraphSetup10() {
+    public void testDGraphSetup5() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
         MGLog.setUnittest(true);
 
