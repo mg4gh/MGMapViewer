@@ -2,7 +2,7 @@ package mg.mgmap.generic.graph.impl5;
 
 public class ExDNeighbour {
 
-    short neighbourIdx; // own index
+    int neighbourIdx; // own index
 
     ExDNode neighbourNode;
     ExDNeighbour nextNeighbour;
@@ -15,7 +15,7 @@ public class ExDNeighbour {
     byte border;
     byte flags;
 
-    public ExDNeighbour(short neighbourIdx){
+    public ExDNeighbour(int neighbourIdx){
         this.neighbourIdx = neighbourIdx;
     }
 
@@ -31,7 +31,7 @@ public class ExDNeighbour {
         this.flags = flags;
     }
 
-    short getNextNeighbourIdx(){
+    int getNextNeighbourIdx(){
         if (nextNeighbour == null) return -1;
         return nextNeighbour.neighbourIdx;
     }

@@ -62,13 +62,13 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         short wayAttributesIdx = dGraphTile.getNbWayAttributesIdx(am.neighbour1to2);
         WayAttributs wayAttributes = dGraphTile.wayAttributesList.get(wayAttributesIdx);
         boolean is12PrimaryDirection = dGraphTile.isNbPrimaryDirection(am.neighbour1to2);
-        short neighbour2to1 = dGraphTile.getNbReverseIdx(am.neighbour1to2);
+        int neighbour2to1 = dGraphTile.getNbReverseIdx(am.neighbour1to2);
 
         createStartEntry(dGraphTile, am, am.node1Idx, neighbour2to1, wayAttributes, !is12PrimaryDirection, reverse);
         createStartEntry(dGraphTile, am, am.node2Idx, am.neighbour1to2, wayAttributes, is12PrimaryDirection, reverse);
     }
 
-    void createStartEntry(DGraphTile dGraphTile, DApproach am, short nodeIdx, short neighbourIdx, WayAttributs wayAttributes, boolean is12PrimaryDirection, boolean reverse){ // neighbourIdx points to nodeIdx
+    void createStartEntry(DGraphTile dGraphTile, DApproach am, int nodeIdx, int neighbourIdx, WayAttributs wayAttributes, boolean is12PrimaryDirection, boolean reverse){ // neighbourIdx points to nodeIdx
         DNode node = new DNode();
         dGraphTile.getNodeData(node, nodeIdx);
         double distance = PointModelUtil.distance(am.approachNode, node);
@@ -76,7 +76,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         verDistance = reverse?-verDistance:verDistance;
         double cost = routingProfile.getCost(wayAttributes, (float)distance, (float)verDistance, is12PrimaryDirection);
         double heuristic = - 0.999 * cost; // don't use real heuristic here - rather make sure that start entries are settled right at the beginning - this is necessary for optimised settle of whole segments
-        short directedNeighbourIdx = reverse?dGraphTile.getNbReverseIdx(neighbourIdx):neighbourIdx;
+        int directedNeighbourIdx = reverse?dGraphTile.getNbReverseIdx(neighbourIdx):neighbourIdx;
         int neighbourRefIdx = DGraphTile.findFreeERefIdx();
         DNodeRef ref = DGraphTile.eRefs[neighbourRefIdx].init(am.tileIdx, directedNeighbourIdx, reverse, cost, heuristic);
         dGraphTile.setNdRef(nodeIdx, reverse, (short)neighbourRefIdx ); // store reference on 2 byte - semantically as unsigned short
@@ -118,8 +118,8 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             }
 
             DGraphTile graphTile = graph.dGraphTileFactory.getDGraphTile(ref.tileIdx);
-            short refNeighbourIdx = ref.isReverse()?graphTile.getNbReverseIdx(ref.neighbourIdx):ref.neighbourIdx;
-            short nodeIdx = graphTile.getNbNeighbourNodeIdx( refNeighbourIdx );
+            int refNeighbourIdx = ref.isReverse()?graphTile.getNbReverseIdx(ref.neighbourIdx):ref.neighbourIdx;
+            int nodeIdx = graphTile.getNbNeighbourNodeIdx( refNeighbourIdx );
             graphTile.getNodeData(node, nodeIdx); // node to be relaxed
 
             if (graphTile.isNdSettled(nodeIdx, !ref.isReverse())){ // reverseRef is settled -> match found
@@ -141,15 +141,15 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                 break;
             }
 
-            short neighbourIdx = -1; // start relax all neighbours
+            int neighbourIdx = -1; // start relax all neighbours
             while ((neighbourIdx = (neighbourIdx==-1)?graphTile.getNdNeighbourIdx(nodeIdx):graphTile.getNbNextNeighbourIdx(neighbourIdx)) != -1){
                 boolean cont = false;
                 double currentCost = ref.getCost();
-                short neighbourNodeIdx;
+                int neighbourNodeIdx;
                 DGraphTile neighbourGraphTile;
                 byte border;
-                short directedNeighbourIdx = -1;
-                short aNeighbourIdx = neighbourIdx;
+                int directedNeighbourIdx = -1;
+                int aNeighbourIdx = neighbourIdx;
                 while ( true ){ // try to handle whole segment, not just single neighbour
                     neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(aNeighbourIdx);
                     border = graphTile.getNbBorder(aNeighbourIdx);
@@ -171,7 +171,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     currentCost += costToNeighbour;
 
                     if ((source.tileIdx == target.tileIdx) && (target.tileIdx == ref.tileIdx)) break;
-                    short bNeighbourIdx = neighbourGraphTile.oppositeNeighbour(neighbourNodeIdx,graphTile.getNbReverseIdx(aNeighbourIdx));
+                    int bNeighbourIdx = neighbourGraphTile.oppositeNeighbour(neighbourNodeIdx,graphTile.getNbReverseIdx(aNeighbourIdx));
                     if (bNeighbourIdx == -1) break;
                     aNeighbourIdx = bNeighbourIdx;
                     graphTile.setNdRef(neighbourNodeIdx, ref.isReverse(), directedNeighbourIdx);
@@ -180,10 +180,10 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                 if (cont) continue; // take next neighbourIdx
 
                 // create new prioQueue entry, if there is currently none or if the current relaxed path has better cost
-                short oldNeighbourRefIdx = neighbourGraphTile.getNdRef(neighbourNodeIdx, ref.isReverse());
-                if ((oldNeighbourRefIdx == -1) || (DGraphTile.eRefs[DGraphTile.eRefIdx(oldNeighbourRefIdx)].getCost() > currentCost)) { // OK, is better  - create new prioQueue entry
+                int oldNeighbourRefIdx = neighbourGraphTile.getNdRef(neighbourNodeIdx, ref.isReverse());
+                if ((oldNeighbourRefIdx == -1) || (DGraphTile.eRefs[oldNeighbourRefIdx].getCost() > currentCost)) { // OK, is better  - create new prioQueue entry
                     if (oldNeighbourRefIdx != -1) { // there is an old prioQueue entry
-                        DNodeRef oldDNodeRef = DGraphTile.eRefs[DGraphTile.eRefIdx(oldNeighbourRefIdx)];
+                        DNodeRef oldDNodeRef = DGraphTile.eRefs[oldNeighbourRefIdx];
                         statistics.removedNodeRefs++;
                         prioQueue.remove(oldDNodeRef);
                         oldDNodeRef.setInvalid();
@@ -197,7 +197,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     DNodeRef dNodeRef = DGraphTile.eRefs[neighbourRefIdx];
                     //  in case of border transit replace directedNeighbourIdx with the corresponding idx in neighbour tile (needed to find path back)
                     if (border != 0){
-                        short neighbourIdxInNeighbourTile = neighbourGraphTile.findNeighbourIdx(neighbourNodeIdx, Border.oppositeBorder(border), node);
+                        int neighbourIdxInNeighbourTile = neighbourGraphTile.findNeighbourIdx(neighbourNodeIdx, Border.oppositeBorder(border), node);
                         directedNeighbourIdx = ref.isReverse()?neighbourIdxInNeighbourTile:neighbourGraphTile.getNbReverseIdx(neighbourIdxInNeighbourTile);
                         assert (directedNeighbourIdx >= 0);
                     }
@@ -246,7 +246,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             prioQueue.remove(lastRef);
             lastRef.setInvalid();
 
-            if (prioQueue.first() != ref){
+            if (!prioQueue.isEmpty() && (prioQueue.first() != ref)){
                 if (!prioQueueRefNotFirstReported){
                     mgLog.e("prioQueue.first() (hcost="+prioQueue.first().getHeuristicCost()+") != ref (hcost="+ref.getHeuristicCost()+")");
                     prioQueueRefNotFirstReported = true;
@@ -324,17 +324,17 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             DNode node = baseGraphTile.getNode(baseNode.nodeIdx);
 
             DGraphTile graphTile;
-            short neighbourIdx;
+            int neighbourIdx;
             if (reverse){
                 while (true){
                     graphTile = graph.dGraphTileFactory.getDGraphTile(node.tileIdx);
-                    short refIdx = graphTile.getNdRef(node.nodeIdx, reverse);
-                    neighbourIdx = graphTile.isNdSettled(node.nodeIdx,reverse)?refIdx:DGraphTile.eRefs[DGraphTile.eRefIdx(refIdx)].neighbourIdx;
+                    int refIdx = graphTile.getNdRef(node.nodeIdx, reverse);
+                    neighbourIdx = graphTile.isNdSettled(node.nodeIdx,reverse)?refIdx:DGraphTile.eRefs[refIdx].neighbourIdx;
 
                     if ((approachModel.tileIdx == node.tileIdx) && ((approachModel.node1Idx == node.nodeIdx) || (approachModel.node2Idx == node.nodeIdx))) break;
 
-                    short neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(neighbourIdx);
-                    short border = graphTile.getNbBorder(neighbourIdx);
+                    int neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(neighbourIdx);
+                    byte border = graphTile.getNbBorder(neighbourIdx);
                     DGraphTile neighbourNodeGraphTile = graphTile.neighbourTiles[border];
                     DNode neighbourNode = neighbourNodeGraphTile.getNode(neighbourNodeIdx);
                     setDuration(graphTile, neighbourNode, neighbourIdx);
@@ -349,16 +349,16 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             } else { // none reverse
                 while (true){
                     graphTile = graph.dGraphTileFactory.getDGraphTile(node.tileIdx);
-                    short refIdx = graphTile.getNdRef(node.nodeIdx, reverse);
-                    neighbourIdx = graphTile.isNdSettled(node.nodeIdx,reverse)?refIdx:DGraphTile.eRefs[DGraphTile.eRefIdx(refIdx)].neighbourIdx;
+                    int refIdx = graphTile.getNdRef(node.nodeIdx, reverse);
+                    neighbourIdx = graphTile.isNdSettled(node.nodeIdx,reverse)?refIdx:DGraphTile.eRefs[refIdx].neighbourIdx;
 
                     if ((approachModel.tileIdx == node.tileIdx) && ((approachModel.node1Idx == node.nodeIdx) || (approachModel.node2Idx == node.nodeIdx))) break;
 
                     setDuration(graphTile, node, neighbourIdx);
                     path.addPoint( 0, node );
 
-                    short reverseNeighbourIdx = graphTile.getNbReverseIdx(neighbourIdx);
-                    short neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(reverseNeighbourIdx);
+                    int reverseNeighbourIdx = graphTile.getNbReverseIdx(neighbourIdx);
+                    int neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(reverseNeighbourIdx);
                     byte border = graphTile.getNbBorder(reverseNeighbourIdx);
                     DGraphTile neighbourNodeGraphTile = graphTile.neighbourTiles[border];
                     node = neighbourNodeGraphTile.getNode(neighbourNodeIdx);
@@ -373,7 +373,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         return path;
     }
 
-    void setDuration(DGraphTile graphTile, DNode node, short neighbourIdx){
+    void setDuration(DGraphTile graphTile, DNode node, int neighbourIdx){
         short wayAttributesIdx = graphTile.getNbWayAttributesIdx(neighbourIdx);
         setDuration(graphTile, node, wayAttributesIdx, graphTile.getNbDistance(neighbourIdx), graphTile.getNbVertDistance(neighbourIdx));
     }
@@ -400,13 +400,13 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         return res;
     }
 
-    void checkMatchCost(DGraphTile dGraphTile, short nodeIdx){
+    void checkMatchCost(DGraphTile dGraphTile, int nodeIdx){
         if (nodeIdx == -1) return;
         if (dGraphTile.isNdSettled(nodeIdx,false) || dGraphTile.isNdSettled(nodeIdx,true)) return; // if one direction is already settled, then this neighbourNode is no better "matchNode" than current (relaxing) node
-        short fwRef = dGraphTile.getNdRef(nodeIdx, false);
-        short rvRef = dGraphTile.getNdRef(nodeIdx, true);
+        int fwRef = dGraphTile.getNdRef(nodeIdx, false);
+        int rvRef = dGraphTile.getNdRef(nodeIdx, true);
         if ((fwRef != -1) && (rvRef != -1)){
-            double nodeMatchCost = DGraphTile.eRefs[DGraphTile.eRefIdx(fwRef)].getCost() + DGraphTile.eRefs[DGraphTile.eRefIdx(rvRef)].getCost();
+            double nodeMatchCost = DGraphTile.eRefs[fwRef].getCost() + DGraphTile.eRefs[rvRef].getCost();
             if (nodeMatchCost < matchCost){
                 matchNode.tileIdx = dGraphTile.tileIdx;
                 matchNode.nodeIdx = nodeIdx;

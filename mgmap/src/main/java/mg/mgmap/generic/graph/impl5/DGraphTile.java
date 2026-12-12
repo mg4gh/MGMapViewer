@@ -59,7 +59,7 @@ public class DGraphTile implements Graph {
 
     static short SUBTILE_STEPS = 8;
 
-    void addNode(short dLa, short dLo, float ele, float eleAcc, short subtile, byte flags, byte border, short neighbourIdx){
+    void addNode(short dLa, short dLo, float ele, float eleAcc, short subtile, byte flags, byte border, int neighbourIdx){
         nodesBuffer.putShort(dLa);
         nodesBuffer.putShort(dLo);
         nodesBuffer.putFloat(ele);
@@ -67,23 +67,24 @@ public class DGraphTile implements Graph {
         nodesBuffer.putShort(subtile);
         nodesBuffer.put(border);
         nodesBuffer.put(flags);
-        nodesBuffer.putShort(neighbourIdx);
+        nodesBuffer.putShort((short)neighbourIdx);
         nodesBuffer.putInt(-1); // resets fw and rv nodeRef
     }
 
-    String nodeToString(short nodeIdx){
+    String nodeToString(int nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
         nodesBuffer.position( nodeIdx * NODE_SIZE);
         return String.format(Locale.ENGLISH, "nodeIdx=%04d lat=%02.6f lon=%02.6f ele=%+05.2f eleAcc=%+05.1f subtile=%04X border=%02x flags=%02x neighbourIdx=%05d  ref=%04X revRef=%04X ",
-                nodeIdx, LaLo.md2d(minLa+nodesBuffer.getShort()), LaLo.md2d(minLo+nodesBuffer.getShort()), nodesBuffer.getFloat(), shortEleAccToFloat(nodesBuffer.getShort()), nodesBuffer.getShort(), nodesBuffer.get(), nodesBuffer.get(), nodesBuffer.getShort(), nodesBuffer.getShort(), nodesBuffer.getShort());
+                nodeIdx, LaLo.md2d(minLa+nodesBuffer.getShort()), LaLo.md2d(minLo+nodesBuffer.getShort()), nodesBuffer.getFloat(), shortEleAccToFloat(nodesBuffer.getShort()), nodesBuffer.getShort(), nodesBuffer.get(), nodesBuffer.get(),
+                s2i(nodesBuffer.getShort()), s2i(nodesBuffer.getShort()), s2i(nodesBuffer.getShort()) );
     }
 
-    DNode getNode(short nodeIdx){
+    DNode getNode(int nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
         nodesBuffer.position(NODE_SIZE * nodeIdx);
         return new DNode(tileIdx,nodeIdx,minLa+nodesBuffer.getShort(),minLo+nodesBuffer.getShort(),nodesBuffer.getFloat(),shortEleAccToFloat(nodesBuffer.getShort()),nodesBuffer.getShort());
     }
-    void getNodeData(DNode node, short nodeIdx){
+    void getNodeData(DNode node, int nodeIdx){
         ByteBuffer nodesBuffer = (Thread.currentThread().getName().equals("routing"))?this.nodesBuffer:nodesBufferClone;
         nodesBuffer.position(NODE_SIZE * nodeIdx);
         node.tileIdx = tileIdx;
@@ -95,65 +96,68 @@ public class DGraphTile implements Graph {
         node.subtile = nodesBuffer.getShort();
     }
 
-    double getNdLat(short nodeIdx){
-        return LaLo.md2d(minLa + nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_LA_OFFSET));
+    short getNdDLa(int nodeIdx){
+        return nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_LA_OFFSET);
     }
-    double getNdLon(short nodeIdx){
-        return LaLo.md2d(minLo + nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_LO_OFFSET));
+    double getNdLat(int nodeIdx){
+        return LaLo.md2d(minLa + getNdDLa(nodeIdx));
     }
-    float getNdEle(short nodeIdx){
+    short getNdDLo(int nodeIdx){
+        return nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_LO_OFFSET);
+    }
+    double getNdLon(int nodeIdx){
+        return LaLo.md2d(minLo + getNdDLo(nodeIdx));
+    }
+    float getNdEle(int nodeIdx){
         return nodesBuffer.getFloat(NODE_SIZE * nodeIdx + ND_ELE_OFFSET);
     }
-    short getNdSubtiles(short nodeIdx){
+    short getNdSubtiles(int nodeIdx){
         return nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_SUBTILE_OFFSET);
     }
-    byte getNdFlags(short nodeIdx){
+    byte getNdFlags(int nodeIdx){
         return nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET);
     }
-    void setNdFlags(short nodeIdx, byte flags){
+    void setNdFlags(int nodeIdx, byte flags){
         nodesBuffer.put(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET, flags);
     }
-    boolean isNdValid(short nodeIdx){
+    boolean isNdValid(int nodeIdx){
         return (nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET) & ND_FLAG_VALID) == ND_FLAG_VALID;
     }
-    boolean isNdSettled(short nodeIdx, boolean reverse){
+    boolean isNdSettled(int nodeIdx, boolean reverse){
         return (nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET) & (reverse?ND_RV_SETTLED:ND_FW_SETTLED)) != 0;
     }
-    boolean isNdSettledOrOneNb(short nodeIdx, boolean reverse){
+    boolean isNdSettledOrOneNb(int nodeIdx, boolean reverse){
         return (nodesBuffer.get(NODE_SIZE * nodeIdx + ND_FLAGS_OFFSET) & ((reverse?ND_RV_SETTLED:ND_FW_SETTLED) | ND_ONE_NB)) != 0;
     }
-    void setNdSettled(short nodeIdx, boolean reverse){
+    void setNdSettled(int nodeIdx, boolean reverse){
         byte flags = getNdFlags(nodeIdx);
         flags |= reverse?ND_RV_SETTLED:ND_FW_SETTLED;
         setNdFlags(nodeIdx, flags);
     }
     @SuppressWarnings("lossy-conversions")
-    void setNdUnsettled(short nodeIdx){ // reset means always to reset fw and rv direction
+    void setNdUnsettled(int nodeIdx){ // reset means always to reset fw and rv direction
         byte flags = getNdFlags(nodeIdx);
         flags &= ~(ND_FW_SETTLED | ND_RV_SETTLED);
         setNdFlags(nodeIdx, flags);
     }
-    byte getNdBorder(short nodeIdx){
+    byte getNdBorder(int nodeIdx){
         return nodesBuffer.get(NODE_SIZE * nodeIdx + ND_BORDER_OFFSET);
     }
-    short getNdNeighbourIdx(short nodeIdx){
-        return nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_NEIGHBOUR_OFFSET);
+    int getNdNeighbourIdx(int nodeIdx){
+        return s2i(nodesBuffer.getShort(NODE_SIZE * nodeIdx + ND_NEIGHBOUR_OFFSET));
     }
-    void setNdNeighbourIdx(short nodeIdx, short neighbourIdx){
-        nodesBuffer.putShort(NODE_SIZE * nodeIdx + ND_NEIGHBOUR_OFFSET, neighbourIdx);
+    void setNdNeighbourIdx(int nodeIdx, int neighbourIdx){
+        nodesBuffer.putShort(NODE_SIZE * nodeIdx + ND_NEIGHBOUR_OFFSET, (short)neighbourIdx);
     }
-    void setNdResetNodeRefs(short nodeIdx){
+    void setNdResetNodeRefs(int nodeIdx){
         nodesBuffer.putInt(NODE_SIZE * nodeIdx + ND_FW_REF_OFFSET, -1); // resets fw and rv nodeRef
     }
-    static int eRefIdx(short refIdx){ // use refIdx as unsigned short value
-        return refIdx & 0xFFFF;
-    }
-    short getNdRef(short nodeIdx, boolean reverse){
-        return nodesBuffer.getShort(NODE_SIZE *nodeIdx + (reverse?ND_RV_REF_OFFSET:ND_FW_REF_OFFSET));
+    int getNdRef(int nodeIdx, boolean reverse){
+        return s2i(nodesBuffer.getShort(NODE_SIZE *nodeIdx + (reverse?ND_RV_REF_OFFSET:ND_FW_REF_OFFSET)));
     }
 
-    void setNdRef(short nodeIdx, boolean reverse, short refIdx){
-        nodesBuffer.putShort(NODE_SIZE *nodeIdx + (reverse?ND_RV_REF_OFFSET:ND_FW_REF_OFFSET), refIdx);
+    void setNdRef(int nodeIdx, boolean reverse, int refIdx){
+        nodesBuffer.putShort(NODE_SIZE *nodeIdx + (reverse?ND_RV_REF_OFFSET:ND_FW_REF_OFFSET), (short)refIdx);
     }
 
     static short floatEleAccToShort(float eleAcc){
@@ -161,6 +165,11 @@ public class DGraphTile implements Graph {
     }
     static float shortEleAccToFloat(short eleAcc){
         return (eleAcc==-1)?PointModel.NO_ACC:eleAcc / PointModelUtil.ELE_FACTOR;
+    }
+
+    // interprets short as unsigned short and return this as int; special handling for -1 to expand it to int -1
+    static int s2i(short s){
+        return (s==(short)-1)?-1:s&0xffff;
     }
 
 
@@ -184,9 +193,9 @@ public class DGraphTile implements Graph {
     static byte NB_FLAG_VALID = 0x01;
     static byte NB_FLAG_PRIMARY_DIRECTION = 0x02;
 
-    void addNeighbour(short neighbourNodeIdx, short nextNeighbourIdx, short wayAttributesIdx, byte border, byte flags, float distance, float vertDistance){
-        neighboursBuffer.putShort(neighbourNodeIdx);
-        neighboursBuffer.putShort(nextNeighbourIdx);
+    void addNeighbour(int neighbourNodeIdx, int nextNeighbourIdx, short wayAttributesIdx, byte border, byte flags, float distance, float vertDistance){
+        neighboursBuffer.putShort((short)neighbourNodeIdx);
+        neighboursBuffer.putShort((short)nextNeighbourIdx);
         neighboursBuffer.putShort(wayAttributesIdx);
         neighboursBuffer.put(border);
         neighboursBuffer.put(flags);
@@ -195,54 +204,55 @@ public class DGraphTile implements Graph {
         neighboursBuffer.putFloat(-1f);
     }
 
-    String neighbourToString(short neighbourIdx){
+    String neighbourToString(int neighbourIdx){
         neighboursBuffer.position( neighbourIdx * NEIGHBOUR_SIZE);
         return String.format(Locale.ENGLISH, "neighbourIdx=%05d neighbourNodeIdx=%04d nextNeighbourIdx=%05d wayAttributesIdx=%03d border=%02x flags=%02x distance=%+09.5f  vertDistance=%+09.5f  cost=%+09.5f ",
-                neighbourIdx, neighboursBuffer.getShort(), neighboursBuffer.getShort(), neighboursBuffer.getShort(), neighboursBuffer.get(), neighboursBuffer.get(), neighboursBuffer.getFloat(), neighboursBuffer.getFloat(), neighboursBuffer.getFloat());
+                neighbourIdx, neighboursBuffer.getShort() & 0xffff, neighboursBuffer.getShort() & 0xffff, neighboursBuffer.getShort(),
+                neighboursBuffer.get(), neighboursBuffer.get(), neighboursBuffer.getFloat(), neighboursBuffer.getFloat(), neighboursBuffer.getFloat());
     }
 
 
     @SuppressWarnings("SameParameterValue")
-    void addNeighbourAt(short neighbourIdx, short neighbourNodeIdx, short nextNeighbourIdx, short wayAttributesIdx, byte border, byte flags, float distance, float vertDistance){
+    void addNeighbourAt(int neighbourIdx, int neighbourNodeIdx, int nextNeighbourIdx, short wayAttributesIdx, byte border, byte flags, float distance, float vertDistance){
         neighboursBuffer.position(neighbourIdx * NEIGHBOUR_SIZE);
         addNeighbour(neighbourNodeIdx, nextNeighbourIdx, wayAttributesIdx, border, flags, distance, vertDistance);
     }
 
-    short getNbNeighbourNodeIdx(short neighbourIdx){
-        return neighboursBuffer.getShort(NEIGHBOUR_SIZE * neighbourIdx + NB_NEIGHBOUR_NODE_OFFSET);
+    int getNbNeighbourNodeIdx(int neighbourIdx){
+        return s2i(neighboursBuffer.getShort(NEIGHBOUR_SIZE * neighbourIdx + NB_NEIGHBOUR_NODE_OFFSET));
     }
-    short getNbNextNeighbourIdx(short neighbourIdx){
-        return neighboursBuffer.getShort(NEIGHBOUR_SIZE * neighbourIdx + NB_NEXT_NEIGHBOUR_OFFSET);
+    int getNbNextNeighbourIdx(int neighbourIdx){
+        return s2i(neighboursBuffer.getShort(NEIGHBOUR_SIZE * neighbourIdx + NB_NEXT_NEIGHBOUR_OFFSET));
     }
-    short getNbReverseIdx(short neighbourIdx){
-        return (short)(neighbourIdx ^ 0x01);
+    int getNbReverseIdx(int neighbourIdx){
+        return neighbourIdx ^ 0x01;
     }
-    short getNbWayAttributesIdx(short neighbourIdx){
+    short getNbWayAttributesIdx(int neighbourIdx){
         return neighboursBuffer.getShort(NEIGHBOUR_SIZE * neighbourIdx + NB_WAY_ATTRIBUTES_OFFSET);
     }
-    float getNbDistance(short neighbourIdx){
+    float getNbDistance(int neighbourIdx){
         return neighboursBuffer.getFloat(NEIGHBOUR_SIZE * neighbourIdx + NB_DISTANCE_OFFSET);
     }
-    float getNbVertDistance(short neighbourIdx){
+    float getNbVertDistance(int neighbourIdx){
         return neighboursBuffer.getFloat(NEIGHBOUR_SIZE * neighbourIdx + NB_VERT_DISTANCE_OFFSET);
     }
-    float getNbCost(short neighbourIdx){
+    float getNbCost(int neighbourIdx){
         return neighboursBuffer.getFloat(NEIGHBOUR_SIZE * neighbourIdx + NB_COST_OFFSET);
     }
     @SuppressWarnings("SameParameterValue")
-    void setNbCost(short neighbourIdx, float cost){
+    void setNbCost(int neighbourIdx, float cost){
         neighboursBuffer.putFloat(NEIGHBOUR_SIZE * neighbourIdx + NB_COST_OFFSET, cost);
     }
-    byte getNbBorder(short neighbourIdx){
+    byte getNbBorder(int neighbourIdx){
         return neighboursBuffer.get(NEIGHBOUR_SIZE * neighbourIdx + NB_BORDER_OFFSET);
     }
-    byte getNbFlags(short neighbourIdx){
+    byte getNbFlags(int neighbourIdx){
         return neighboursBuffer.get(NEIGHBOUR_SIZE * neighbourIdx + NB_FLAGS_OFFSET);
     }
-    boolean isNbValid(short neighbourIdx){
+    boolean isNbValid(int neighbourIdx){
         return (neighboursBuffer.get(NEIGHBOUR_SIZE * neighbourIdx + NB_FLAGS_OFFSET) & NB_FLAG_VALID) == NB_FLAG_VALID;
     }
-    boolean isNbPrimaryDirection(short neighbourIdx){
+    boolean isNbPrimaryDirection(int neighbourIdx){
         return (neighboursBuffer.get(NEIGHBOUR_SIZE * neighbourIdx + NB_FLAGS_OFFSET) & NB_FLAG_PRIMARY_DIRECTION) == NB_FLAG_PRIMARY_DIRECTION;
     }
 
@@ -258,22 +268,12 @@ public class DGraphTile implements Graph {
     static DNodeRef[] eRefs = null;
 
     static synchronized void initStatics(){
-        if (eNodes == null){
-            eNodes = new ExDNode[Config.MAX_NODE_CNT];
-            for (short i = 0; i< Config.MAX_NODE_CNT; i++){
-                if (eNodes[i] == null) eNodes[i] = new ExDNode(i);
-            }
-        }
-        if (eNeighbours == null){
-            eNeighbours = new ExDNeighbour[Config.MAX_NEIGHBOUR_CNT];
-            for (short i = 0; i< Config.MAX_NEIGHBOUR_CNT; i++) {
-                if (eNeighbours[i] == null) eNeighbours[i] = new ExDNeighbour(i);
-            }
-        }
+        if (eNodes == null) eNodes = new ExDNode[Config.MAX_NODE_CNT]; // nodes instances created on demand
+        if (eNeighbours == null) eNeighbours = new ExDNeighbour[Config.MAX_NEIGHBOUR_CNT]; // neighbour instances created on demand
         if (eRefs == null){
             eRefs = new DNodeRef[Config.MAX_DNODEREF_CNT];
             for (int i = 0; i< Config.MAX_DNODEREF_CNT; i++) {
-                if (eRefs[i] == null) eRefs[i] = new DNodeRef();
+                eRefs[i] = new DNodeRef();
             }
         }
     }
@@ -397,7 +397,7 @@ public class DGraphTile implements Graph {
         }
         nodesBufferClone = nodesBuffer.duplicate();
 
-        maxNeighbourCnt = (short)(initialNeighbourCnt+borderNodeCnt*3 + NEIGHBOURS_FOR_FIX_GRAPH); // one border node should have in avg not more than 1.5 neighbourNodes in the neighbour tile
+        maxNeighbourCnt = initialNeighbourCnt+borderNodeCnt*3 + NEIGHBOURS_FOR_FIX_GRAPH; // one border node should have in avg not more than 1.5 neighbourNodes in the neighbour tile
         naBuNeighbours = new NativeBuffer(this+" neighbours filled", (long) maxNeighbourCnt * NEIGHBOUR_SIZE);
         neighboursBuffer = naBuNeighbours.getBuffer();
         for (int i=0; i<initialNeighbourCnt; i++) {
@@ -407,7 +407,7 @@ public class DGraphTile implements Graph {
             neighbour.nextNeighbour = null;
         }
         for (int i=initialNeighbourCnt; i<maxNeighbourCnt; i++) {
-            addNeighbour((short)-1, (short)-1, (short)-1, (byte)0, (byte)0, 0, 0);
+            addNeighbour(-1, -1, (short)-1, (byte)0, (byte)0, 0, 0);
         }
         neighboursBufferClone = neighboursBuffer.duplicate();
 
@@ -428,6 +428,7 @@ public class DGraphTile implements Graph {
         int lo = LaLo.d2md(longitude);
 
         int expectedNodeIdx = initialNodeCnt;
+        if (eNodes[expectedNodeIdx] == null) eNodes[expectedNodeIdx] = new ExDNode(expectedNodeIdx);
         ExDNode node = eNodes[expectedNodeIdx];
         node.init(la, lo, minLa, minLo);
         ExDNode mapNode = initialNodeMap.putIfAbsent(node,node);
@@ -447,6 +448,10 @@ public class DGraphTile implements Graph {
 
     void addSegment(short wayAttributesIdx, short wayIdx, ExDNode node1, ExDNode node2){  // during init phase
         int expectedNeighbourIdx = initialNeighbourCnt;
+        if (eNeighbours[expectedNeighbourIdx] == null) {
+            eNeighbours[expectedNeighbourIdx] = new ExDNeighbour(expectedNeighbourIdx);
+            eNeighbours[expectedNeighbourIdx+1] = new ExDNeighbour(expectedNeighbourIdx+1);
+        }
         ExDNeighbour neighbour12 = eNeighbours[expectedNeighbourIdx];
         ExDNeighbour neighbour21 = eNeighbours[expectedNeighbourIdx+1];
         float distance = (float)PointModelUtil.distance(node1,node2);
@@ -527,7 +532,7 @@ public class DGraphTile implements Graph {
 
     // reduce Graph by dropping nNode, all Neighbours form nNode will get iNode as a Neighbour
     private void reduceGraph(ExDNode iNode, ExDNode nNode){
-        mgLog.v("reduceGraph: "+nNode+"("+nNode.nodeIdx+") -> "+iNode+"("+iNode.nodeIdx+")");
+        mgLog.v(()->"reduceGraph: "+nNode+"("+nNode.nodeIdx+") -> "+iNode+"("+iNode.nodeIdx+")");
         //determine last neighbour from iIdx
         ExDNeighbour lastNeighbour = iNode.neighbour; // assume that iNode has at least one neighbour (so is not null)
         while (lastNeighbour.nextNeighbour != null){
@@ -569,8 +574,8 @@ public class DGraphTile implements Graph {
         return false;
     }
 
-    short findFreeInterconnectNeighbour(){
-        short neighbourIdx = (short)initialNeighbourCnt; // all neighbours before are static
+    int findFreeInterconnectNeighbour(){
+        int neighbourIdx = initialNeighbourCnt; // all neighbours before are static
         while (isNbValid (neighbourIdx)){
             neighbourIdx += 2;
             assert (neighbourIdx < maxNeighbourCnt);
@@ -579,14 +584,14 @@ public class DGraphTile implements Graph {
     }
 
     void resetNodeRefs(){
-        for (short i=0; i<maxNodeCnt; i++){
+        for (int i=0; i<maxNodeCnt; i++){
             setNdResetNodeRefs(i);
             setNdUnsettled(i);
         }
     }
 
     void resetCosts(){
-        for (short neighbourIdx = 0; neighbourIdx < maxNeighbourCnt; neighbourIdx++){
+        for (int neighbourIdx = 0; neighbourIdx < maxNeighbourCnt; neighbourIdx++){
             setNbCost(neighbourIdx, -1); // reset cost - can be done even for invalid entries
         }
         for (int waIdx=0; waIdx<wayAttributesList.size(); waIdx++){
@@ -606,8 +611,8 @@ public class DGraphTile implements Graph {
             assert (dam.tileIdx == tileIdx);
             resList.add(getNode(dam.node1Idx));
             resList.add(getNode(dam.node2Idx));
-            short neighbourIdx =  getNbReverseIdx( dam.neighbour1to2 );
-            short nodeIdx = dam.node2Idx;
+            int neighbourIdx =  getNbReverseIdx( dam.neighbour1to2 );
+            int nodeIdx = dam.node2Idx;
             if (getNdBorder(nodeIdx) == 0){
                 while ( (neighbourIdx = oppositeNeighbour(nodeIdx, neighbourIdx)) != -1){
                     nodeIdx = getNbNeighbourNodeIdx(neighbourIdx);
@@ -645,11 +650,11 @@ public class DGraphTile implements Graph {
         throw new UnsupportedOperationException();
     }
 
-    short findNeighbourIdx(short nodeIdx, byte border, DNode neighbourNode) {
-        short neighbourIdx = getNdNeighbourIdx(nodeIdx);
+    int findNeighbourIdx(int nodeIdx, byte border, DNode neighbourNode) {
+        int neighbourIdx = getNdNeighbourIdx(nodeIdx);
         while (neighbourIdx != -1) {
             if (getNbBorder(neighbourIdx) == border) {
-                short neighbourNodeIdx = getNbNeighbourNodeIdx(neighbourIdx);
+                int neighbourNodeIdx = getNbNeighbourNodeIdx(neighbourIdx);
                 if ((neighbourTiles[border].getNdLat(neighbourNodeIdx) == neighbourNode.getLat()) && (neighbourTiles[border].getNdLon(neighbourNodeIdx) == neighbourNode.getLon())) {
                     return neighbourIdx;
                 }
@@ -671,19 +676,19 @@ public class DGraphTile implements Graph {
         for (int idx = closeMinLaIdx; idx <= closeMaxLaIdx; idx++) laIdxs |= 1<<idx;
         for (int idx = closeMinLoIdx; idx <= closeMaxLoIdx; idx++) loIdxs |= 1<<idx;
 
-        for (short nodeIdx = 0; nodeIdx < initialNodeCnt; nodeIdx++) {
+        for (int nodeIdx = 0; nodeIdx < initialNodeCnt; nodeIdx++) {
             short subtile = getNdSubtiles(nodeIdx);
             int subtileLaIdxs = subtile >> 8;
             int subtileLoIdxs = subtile & 0xff;
             if ( ((subtileLaIdxs & laIdxs) == 0) || ((subtileLoIdxs & loIdxs) == 0) ) continue;
              // don't need to check if node is valid, since subtile value for invalid nodes is 0
-            short neighbourIdx = getNdNeighbourIdx(nodeIdx);
+            int neighbourIdx = getNdNeighbourIdx(nodeIdx);
             double nodeLat = getNdLat(nodeIdx);
             double nodeLon = getNdLon(nodeIdx);
             float nodeEle = getNdEle(nodeIdx);
             while (neighbourIdx != -1) {
                 if (((getNbFlags(neighbourIdx) & NB_FLAG_PRIMARY_DIRECTION) != 0) && (getNbBorder(neighbourIdx) == 0)) { // neighbour relations exist in both direction - here we can reduce to one; skip border neighbours
-                    short neighbourNodeIdx = getNbNeighbourNodeIdx(neighbourIdx);
+                    int neighbourNodeIdx = getNbNeighbourNodeIdx(neighbourIdx);
                     double neighbourNodeLat = getNdLat(neighbourNodeIdx);
                     double neighbourNodeLon = getNdLon(neighbourNodeIdx);
                     float neighbourNodeEle = getNdEle(neighbourNodeIdx);
@@ -718,8 +723,8 @@ public class DGraphTile implements Graph {
             if (isNdValid(nodeIdx)){
                 boolean isFwSettled = isNdSettled(nodeIdx, false);
                 boolean isRvSettled = isNdSettled(nodeIdx, true);
-                short fwRef = getNdRef(nodeIdx, false);
-                short rvRef = getNdRef(nodeIdx, true);
+                int fwRef = getNdRef(nodeIdx, false);
+                int rvRef = getNdRef(nodeIdx, true);
                 statistics.cntTotal++;
                 if ((fwRef != -1) || (rvRef != -1)) {
                     statistics.cntRelaxed++;
@@ -755,7 +760,7 @@ public class DGraphTile implements Graph {
         if (smoothingDistance <= 0) return;
         long startNanos = System.nanoTime();
         // Mark all nodes with != 2 Neighbours and all border nodes as FIX (and therefore HIGHT_RELEVANT)
-        for (short nodeIdx=0; nodeIdx<initialNodeCnt; nodeIdx++){
+        for (int nodeIdx=0; nodeIdx<initialNodeCnt; nodeIdx++){
             ExDNode node = eNodes[nodeIdx];
             if (node.hasFlags(NB_FLAG_VALID)){ // process only valid nodes
                 node.setFlags(ND_FLAG_FIX, ND_FLAG_HEIGHT_RELEVANT);
@@ -886,13 +891,13 @@ public class DGraphTile implements Graph {
         return null;
     }
 
-    public short oppositeNeighbour(short nodeIdx, short givenNeighbourIdx){
+    public int oppositeNeighbour(int nodeIdx, int givenNeighbourIdx){
         if (getNdBorder(nodeIdx) != 0) return -1; // segment always ends at border
-        short firstNeighbour = getNdNeighbourIdx(nodeIdx);
+        int firstNeighbour = getNdNeighbourIdx(nodeIdx);
         if (firstNeighbour == -1) return -1; // no neighbour
-        short secondNeighbour = getNbNextNeighbourIdx(firstNeighbour);
+        int secondNeighbour = getNbNextNeighbourIdx(firstNeighbour);
         if (secondNeighbour == -1) return -1; // found just one neighbour
-        short thirdNeighbour = getNbNextNeighbourIdx(secondNeighbour);
+        int thirdNeighbour = getNbNextNeighbourIdx(secondNeighbour);
         if (thirdNeighbour != -1) return -1; // found third neighbour
         if (firstNeighbour == givenNeighbourIdx){
             return secondNeighbour;

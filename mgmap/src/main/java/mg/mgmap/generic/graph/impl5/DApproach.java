@@ -8,9 +8,9 @@ import mg.mgmap.generic.model.PointModel;
 public class DApproach implements ApproachModel {
 
     int tileIdx = 0;
-    short node1Idx = 0;
-    short node2Idx = 0;
-    short neighbour1to2 = 0;
+    int node1Idx = 0;
+    int node2Idx = 0;
+    int neighbour1to2 = 0;
     PointModel pos = null;
     DNode approachNode = new DNode();
     float distance = Float.MAX_VALUE;

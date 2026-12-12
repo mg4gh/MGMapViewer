@@ -57,7 +57,7 @@ public class DGraphMulti implements Graph {
     public ArrayList<PointModel> getNeighbours(PointModel pointModel, ArrayList<PointModel> neighbourPoints, boolean traverseBorder) {
         if (pointModel instanceof DNode dNode){
             DGraphTile dGraphTile = dGraphTileFactory.getDGraphTile(dNode.tileIdx);
-            for (short neighbourIdx = dGraphTile.getNdNeighbourIdx(dNode.nodeIdx); neighbourIdx != -1; neighbourIdx = dGraphTile.getNbNextNeighbourIdx(neighbourIdx)){
+            for (int neighbourIdx = dGraphTile.getNdNeighbourIdx(dNode.nodeIdx); neighbourIdx != -1; neighbourIdx = dGraphTile.getNbNextNeighbourIdx(neighbourIdx)){
                 byte border = dGraphTile.getNbBorder(neighbourIdx);
                 if (border == 0){
                     neighbourPoints.add(dGraphTile.getNode(dGraphTile.getNbNeighbourNodeIdx(neighbourIdx)));

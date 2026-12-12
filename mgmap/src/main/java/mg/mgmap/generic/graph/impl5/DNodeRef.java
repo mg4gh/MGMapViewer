@@ -28,7 +28,7 @@ public class DNodeRef implements Comparable<DNodeRef>{
     double cost;
     double heuristic;
     int tileIdx;
-    short neighbourIdx;
+    int neighbourIdx;
     byte flags;
 
     DNodeRef(){
@@ -40,7 +40,7 @@ public class DNodeRef implements Comparable<DNodeRef>{
     }
 
 
-    DNodeRef init(int tileIdx, short neighbourIdx, boolean reverse, double cost , double heuristic){
+    DNodeRef init(int tileIdx, int neighbourIdx, boolean reverse, double cost , double heuristic){
         this.tileIdx = tileIdx;
         this.neighbourIdx = neighbourIdx;
         this.flags = (byte)((reverse?FLAG_REVERSE:0) | FLAG_VALID);
@@ -54,7 +54,7 @@ public class DNodeRef implements Comparable<DNodeRef>{
         if (getHeuristicCost() == dNodeRef.getHeuristicCost()){
             int res = Integer.compare(tileIdx, dNodeRef.tileIdx);
             if (res == 0) {
-                res = Short.compare(neighbourIdx, dNodeRef.neighbourIdx);
+                res = Integer.compare(neighbourIdx, dNodeRef.neighbourIdx);
                 if (res == 0) res = Byte.compare(flags, dNodeRef.flags);
             }
             return res;
@@ -79,9 +79,6 @@ public class DNodeRef implements Comparable<DNodeRef>{
 
     boolean isValid() {
         return (flags & FLAG_VALID) == FLAG_VALID;
-    }
-    void setValid() {
-        flags |= FLAG_VALID;
     }
     void setInvalid() {
         flags &= ~FLAG_VALID;

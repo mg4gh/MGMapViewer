@@ -8,7 +8,7 @@ public class DNode extends WriteablePointModelImpl {
 
     public DNode(){}
 
-    public DNode(int tileIdx, short nodeIdx, int la, int lo, float ele, float eleAcc, short subtile){
+    public DNode(int tileIdx, int nodeIdx, int la, int lo, float ele, float eleAcc, short subtile){
         this.tileIdx = tileIdx;
         this.nodeIdx = nodeIdx;
         this.subtile = subtile;
@@ -19,7 +19,7 @@ public class DNode extends WriteablePointModelImpl {
     }
 
     int tileIdx = 0;
-    short nodeIdx = -1;
+    int nodeIdx = -1;
     short subtile = 0;
 
     void init(DNode node){

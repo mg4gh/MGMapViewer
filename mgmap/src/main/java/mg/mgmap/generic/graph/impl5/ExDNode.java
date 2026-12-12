@@ -14,7 +14,7 @@ public class ExDNode extends DNode {
     ExDNeighbour neighbour;
 
 
-    public ExDNode(short nodeIdx){
+    public ExDNode(int nodeIdx){
         this.nodeIdx = nodeIdx;
     }
 
