@@ -20,6 +20,7 @@ import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
 import mg.mgmap.application.util.ElevationProvider;
 import mg.mgmap.application.util.ElevationProviderImplHelper2;
 import mg.mgmap.application.util.HgtProvider2;
+import mg.mgmap.application.util.PersistenceManager;
 import mg.mgmap.application.util.WayProviderHelper;
 import mg.mgmap.generic.graph.GraphAlgorithm;
 import mg.mgmap.generic.model.MultiPointModel;
@@ -32,10 +33,11 @@ import mg.mgmap.generic.util.WayProvider;
 import mg.mgmap.generic.util.basic.MGLog;
 
 @FixMethodOrder(MethodSorters.DEFAULT)
-public class GraphConsistencyTest {
+public class RealGraphTest {
     RoutingProfile rp = new TrekkingBike();
 
 
+    /** Multiple long distance routings - just check that a route is found */
     @Test
     public void test01_1() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
@@ -48,7 +50,6 @@ public class GraphConsistencyTest {
         System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
 
         MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
-//        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.RETURN_ALL);
         ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
         mmds.addMapDataStore(mds, false, false);
         WayProvider wayProvider = new WayProviderHelper(mmds);
@@ -70,7 +71,7 @@ public class GraphConsistencyTest {
 //        PointModel pm1 = new PointModelImpl(49.405673,8.679079); // Heidelberg
 //        PointModel pm1 = new PointModelImpl(49.406391, 8.679864); // Heidelberg
 //        PointModel pm2 = new PointModelImpl(49.792982, 9.925589); // Würzburg
-//        PointModel pm2 = new PointModelImpl(49.792999,9.925915); // Würzburg
+//        PointModel pm2 = new PointModelImpl(49.792999, 9.925915); // Würzburg
 //        PointModel pm2 = new PointModelImpl(49.921241, 10.178596); // Wipfeld (Main)
 //        PointModel pm2 = new PointModelImpl(50.043004, 10.237682); // Schweifurt
 //        PointModel pm2 = new PointModelImpl(50.355218, 10.687741); // Streufdorf
@@ -109,7 +110,7 @@ public class GraphConsistencyTest {
     }
 
 
-    // repeat test with small cache size
+    // repeat test with small in memory cache size
     @Test
     public void test03_3() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
@@ -130,8 +131,8 @@ public class GraphConsistencyTest {
                 prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 2, MapViewerBase.TILE_SIZE);
 
         ArrayList<DGraphTile> tiles = new ArrayList<>();
-        PointModel pm1 = new PointModelImpl(49.428772, 8.782577);
-        PointModel pm2 = new PointModelImpl(49.428450, 8.782398);
+        PointModel pm1 = new PointModelImpl(49.405761,8.679108); // Heidelberg
+        PointModel pm2 = new PointModelImpl(49.792993,9.925837); // Würzburg
 
         double distance;
         {
@@ -170,6 +171,11 @@ public class GraphConsistencyTest {
     }
 
 
+    /**
+     * Test for DTileConnector.connectFromTo:
+     * Create route over two tiles, let these tiles put tu persistent cache, then delete one of them
+     * On second use the deleted tile takes over neighbour relationships from still existing one. */
+    @SuppressWarnings("ResultOfMethodCallIgnored")
     @Test
     public void test05_1() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -192,6 +198,8 @@ public class GraphConsistencyTest {
         Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
         Pref<String> prefSmoothDistance = new Pref<>("32");
         File cacheDir = new File("cache_local");
+        PersistenceManager.deleteRecursivly(cacheDir);
+        cacheDir.mkdir();
         DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(cacheDir, wayProvider,elevationProvider,prefWayDetails,
                 prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
 
@@ -233,9 +241,18 @@ public class GraphConsistencyTest {
             for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
 
         }
+        while (graphTileFactory.getCached().stream().anyMatch(t->t.graphModified)) {
+            try {
+                //noinspection BusyWait
+                Thread.sleep(1000); // give lower prio thread of graphTileFactory.serviceCache time to persist tiles
+            } catch (InterruptedException e) { System.out.println(e.getMessage()); }
+        }
         graphTileFactory.tileCache.clear();
         File tile = new File(new File(cacheDir, "5598"),"8587");
-        if (tile.exists()) tile.delete();
+        if (tile.exists()) {
+            boolean res = tile.delete();
+            System.out.println("delete "+tile+" returned "+res);
+        }
 
         {
             DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
@@ -269,38 +286,6 @@ public class GraphConsistencyTest {
 
         }
         Assert.assertEquals(distance1, distance2, 0.001);
-
-    }
-
-
-    @Test
-    public void test06_1() {
-        MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
-        MGLog.setUnittest(true);
-
-        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
-        elevationProvider.getPrefBicubicInterpolation().setValue(true);
-        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
-        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
-        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
-
-        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
-        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
-        mmds.addMapDataStore(mds, false, false);
-        WayProvider wayProvider = new WayProviderHelper(mmds);
-
-        Pref<Boolean> prefWayDetails = new Pref<>(false);
-        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
-        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
-        Pref<String> prefSmoothDistance = new Pref<>("32");
-        File cacheDir = new File("cache_local");
-        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(cacheDir, wayProvider,elevationProvider,prefWayDetails,
-                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
-
-        PointModel pm1 = new PointModelImpl(49.406135, 8.6777335); // Heidelberg
-        DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
-        assert (dpm1 != null);
-        assert (dpm1.getApproachNode() != null);
 
     }
 

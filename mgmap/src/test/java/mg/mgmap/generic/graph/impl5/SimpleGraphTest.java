@@ -22,8 +22,17 @@ import mg.mgmap.generic.util.Pref;
 import mg.mgmap.generic.util.WayProvider;
 import mg.mgmap.generic.util.basic.MGLog;
 
-public class DGraphTest {
+/**
+ * This class with unit test is using a minimal data model. See {@link mg.mgmap.application.util.WayProviderHelper4DGraph}
+ * Persistent cache is switched off.
+ */
+public class SimpleGraphTest {
 
+    /**
+     * Simple route (use tile 8586,5598)<br/>
+     *      - pm1 with approach between nodes 0 and 1,<br/>
+     *      - pm2 with approach between nodes 1 and 2
+     */
     @Test
     public void testDGraphSetup1() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -70,9 +79,15 @@ public class DGraphTest {
         }
         double distance = PointModelUtil.distance(mpm);
         System.out.printf(Locale.ENGLISH, "distance: %.1f%n",distance);
+        // just verify distance - if it fits than the route is found and seems to be correct
         Assert.assertEquals(289.8,distance, 0.1);
     }
 
+    /**
+     * approach node at location of a graph node (use tile 8586,5597) -
+     *      - pm1 with approach at segment with nodes 0 and 1, approach node at pm1 location
+     *      - pm2 with approach between nodes 1 and 2
+     */
     @Test
     public void testDGraphSetup1a() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -121,6 +136,11 @@ public class DGraphTest {
     }
 
 
+    /**
+     * longer route in one tile (use tile 8586,5598)
+     *      - pm1 with approach between nodes 0 and 1,
+     *      - pm2 with approach between nodes 4 and 5
+     */
     @Test
     public void testDGraphSetup2() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -172,6 +192,11 @@ public class DGraphTest {
 
 
 
+    /**
+     *  route over tile border (reverse direction)
+     *      - pm1 with approach between nodes 0 and 1 of tile 8586,5598,
+     *      - pm2 with approach between nodes 1 and 2 of tile 8586,5597
+     */
     @Test
     public void testDGraphSetup3() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -228,6 +253,11 @@ public class DGraphTest {
         Assert.assertEquals(2858.2,distance, 0.1);
     }
 
+    /**
+     *  route over tile border (forward direction) - same as testDGraphSetup3, but route from pm2 to pm1
+     *      - pm1 with approach between nodes 0 and 1 of tile 8586,5598,
+     *      - pm2 with approach between nodes 1 and 2 of tile 8586,5597
+     */
     @Test
     public void testDGraphSetup4() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -284,6 +314,11 @@ public class DGraphTest {
         Assert.assertEquals(2858.2,distance, 0.1);
     }
 
+    /**
+     *  route over tile border (reverse direction) - in memory cache needs to reload tile 8586,5598
+     *      - pm1 with approach between nodes 0 and 1 of tile 8586,5598,
+     *      - pm2 with approach between nodes 1 and 2 of tile 8586,5597
+     */
     @Test
     public void testDGraphSetup5() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.DEBUG);
@@ -319,7 +354,7 @@ public class DGraphTest {
         assert (dpm2 != null);
         assert( dpm2.tileIdx == DGraphTileFactory.getTileIdx(8586,5597));
 
-        dGraphTileFactory.getDGraphTile(8586,5596); // this should kick DGraphTile-(8586,5598) out of the chache
+        dGraphTileFactory.getDGraphTile(8586,5596); // this should kick DGraphTile-(8586,5598) out of the cache
         System.out.println( dGraphTileFactory.getCached() );
 
         RoutingProfile rp = new ShortestDistance();

@@ -90,6 +90,7 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
     @Override
     public synchronized void put(DGraphTile tile) {
         if (cacheDir == null) return;
+        mgLog.d("put "+tile);
         //noinspection SynchronizationOnLocalVariableOrMethodParameter
         synchronized(tile){
             if (tile.used) return; // tile is already in use again
@@ -168,8 +169,12 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
         if (!fTile.exists()) return false;
         try (FileChannel channel = FileChannel.open(fTile.toPath(), StandardOpenOption.READ)) {
             ByteBuffer headerBuf = ByteBuffer.allocate(headerSize);
-            int res = channel.read(headerBuf);
-            assert (res == headerSize);
+            while (headerBuf.hasRemaining()) {
+                int bytesRead = channel.read(headerBuf);
+                if (bytesRead == -1) {
+                    throw new IOException("Unexpected EOF in header: "+fTile.getAbsolutePath());
+                }
+            }
 
             headerBuf.flip();
             short tileY = headerBuf.getShort(); assert (tileY == tile.tile.tileY);
@@ -183,8 +188,12 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
 
 
             ByteBuffer waValuesBuffer = ByteBuffer.allocate(numberOfWayAttributes * 8);
-            res = channel.read(waValuesBuffer);
-            assert (res == numberOfWayAttributes * 8);
+            while (waValuesBuffer.hasRemaining()) {
+                int bytesRead = channel.read(waValuesBuffer);
+                if (bytesRead == -1) {
+                    throw new IOException("Unexpected EOF in waValuesBuffer: "+fTile.getAbsolutePath());
+                }
+            }
             waValuesBuffer.flip();
             for (int i = 0; i < numberOfWayAttributes; i++) {
                 tile.wayAttributesList.add(WayAttributesManager.getWayAttributs(waValuesBuffer.getLong()));
@@ -192,11 +201,10 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
 
             tile.naBuNodes = new NativeBuffer(tile+" nodes refilled", (long) tile.maxNodeCnt * DGraphTile.NODE_SIZE);
             tile.nodesBuffer = tile.naBuNodes.getBuffer();
-//            tile.nodesBuffer = ByteBuffer.allocateDirect(tile.maxNodeCnt * DGraphTile.NODE_SIZE);
             while (tile.nodesBuffer.hasRemaining()) {
                 int bytesRead = channel.read(tile.nodesBuffer);
                 if (bytesRead == -1) {
-                    mgLog.e("Unexpected EOF: "+fTile.getAbsolutePath());
+                    throw new IOException("Unexpected EOF in nodesBuffer: "+fTile.getAbsolutePath());
                 }
             }
             tile.nodesBuffer.flip();
@@ -204,12 +212,10 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
 
             tile.naBuNeighbours = new NativeBuffer(tile+" neighbours refilled", (long) tile.maxNeighbourCnt * DGraphTile.NEIGHBOUR_SIZE);
             tile.neighboursBuffer = tile.naBuNeighbours.getBuffer();
-//            tile.neighboursBuffer = ByteBuffer.allocateDirect(tile.maxNeighbourCnt * DGraphTile.NEIGHBOUR_SIZE);
             while (tile.neighboursBuffer.hasRemaining()) {
                 int bytesRead = channel.read(tile.neighboursBuffer);
                 if (bytesRead == -1) {
-                    mgLog.e("Unexpected EOF: "+fTile.getAbsolutePath());
-                    return false;
+                    throw new IOException("Unexpected EOF in neighboursBuffer: "+fTile.getAbsolutePath());
                 }
             }
             tile.neighboursBuffer.flip();
@@ -219,6 +225,12 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             return true;
         } catch (Exception e){
             mgLog.e(e);
+            if (e instanceof IOException){
+                try {
+                    boolean res = fTile.delete();
+                    mgLog.w("delete "+fTile.getAbsolutePath()+" returned "+res);
+                } catch (Exception ex){ mgLog.e(ex.getMessage()); }
+            }
         }
         return false;
     }

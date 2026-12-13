@@ -47,6 +47,9 @@ public class GraphPerformanceTest {
     PointModel pm2 = new PointModelImpl(49.136262, 8.914056);
 //    PointModel pm2 = new PointModelImpl(49.792982, 9.925589);
 
+    /**
+     * Repeat same routing with different condition - usually there is a speedup by the VM itself
+     */
     @Test
     public void test04__DGraphRoute() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
@@ -59,15 +62,21 @@ public class GraphPerformanceTest {
         System.out.println(cacheDir.getAbsolutePath());
 
         DGraphTileFactory factory = getFactoryDG(null);
+        // no persistent cache, start from scratch
         runTestDG(factory);
-        runTestDG(factory);
-
-        factory = getFactoryDG(cacheDir);
-        runTestDG(factory);
+        // no persistent cache, repeat from in memory cache
         runTestDG(factory);
 
         factory = getFactoryDG(cacheDir);
+        // now with persistent, start from scratch
         runTestDG(factory);
+        // now with persistent, repeat from in memory cache
+        runTestDG(factory);
+
+        factory = getFactoryDG(cacheDir);
+        // again with persistent, start from persistent cache
+        runTestDG(factory);
+        // again with persistent, repeat from in memory cache
         runTestDG(factory);
     }
 
@@ -91,6 +100,7 @@ public class GraphPerformanceTest {
 
     int cntRunTest01 = 1;
     private MultiPointModel runTestDG(DGraphTileFactory graphTileFactory){
+        System.out.printf(Locale.ENGLISH, "************************************* Start RunTest01: %d ************************************************%n", cntRunTest01);
 
         ArrayList<DGraphTile> tiles = new ArrayList<>();
 
@@ -108,18 +118,16 @@ public class GraphPerformanceTest {
 
         GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, rp);
         MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
-        System.out.println(algorithm.getResult());
+        System.out.println(algorithm.getResult().substring(1));
         graphMulti.finalizeUsage();
         graphTileFactory.serviceCache();
-        for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
-
-        System.out.printf(Locale.ENGLISH, "************************************* RunTest01: %d ************************************************%n", cntRunTest01++);
+//        for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
         System.out.printf(Locale.ENGLISH, "distance: %.1f%n", PointModelUtil.distance(mpm1));
-        System.out.printf(Locale.ENGLISH, "%s\n", graphTileFactory.renewStatistics());
-
+        System.out.printf(Locale.ENGLISH, "************************************** End RunTest01: %d *************************************************%n", cntRunTest01++);
         return mpm1;
     }
 
+    /** Run GGraph Test for comparison */
     @Test
     public void test02__GGraphRoute() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
@@ -180,6 +188,7 @@ public class GraphPerformanceTest {
     }
 
 
+    /** Comparison between GGraph and DGraph */
     @Test
     public void test10__compare() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);

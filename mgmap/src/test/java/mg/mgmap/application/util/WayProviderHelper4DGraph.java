@@ -6,12 +6,13 @@ import org.mapsforge.core.model.Tile;
 import org.mapsforge.map.datastore.Way;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-import mg.mgmap.generic.graph.WayAttributs;
 import mg.mgmap.generic.util.WayProvider;
 
+/**
+ *  <img src="testmodel.svg" width="1000"/>
+ */
 public class WayProviderHelper4DGraph implements WayProvider {
     @Override
     public List<Way> getWays(Tile tile) {
