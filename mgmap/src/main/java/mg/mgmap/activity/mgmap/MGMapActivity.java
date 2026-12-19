@@ -49,6 +49,7 @@ import org.mapsforge.map.android.view.MapView;
 
 import org.mapsforge.map.layer.Layer;
 import org.mapsforge.map.layer.Layers;
+import org.mapsforge.map.layer.cache.TileCache;
 import org.mapsforge.map.layer.download.TileDownloadLayer;
 
 import org.mapsforge.map.model.DisplayModel;
@@ -59,6 +60,7 @@ import org.mapsforge.map.rendertheme.XmlRenderThemeStyleLayer;
 import org.mapsforge.map.rendertheme.XmlRenderThemeStyleMenu;
 
 import mg.mgmap.activity.mgmap.features.control.FSSpeechControl;
+import mg.mgmap.activity.mgmap.features.mad.FSMapDetails;
 import mg.mgmap.activity.mgmap.features.rtl.RecordingTrackLog;
 import mg.mgmap.activity.mgmap.features.shareloc.FSShareLoc;
 import mg.mgmap.activity.mgmap.features.trad.FSTrackDetails;
@@ -83,6 +85,7 @@ import mg.mgmap.activity.mgmap.features.time.FSTime;
 import mg.mgmap.application.util.PersistenceManager;
 import mg.mgmap.generic.graph.GraphFactory;
 import mg.mgmap.generic.graph.impl2.GGraphTileFactory;
+import mg.mgmap.generic.graph.impl5.DGraphTileFactory;
 import mg.mgmap.generic.model.BBox;
 import mg.mgmap.generic.model.PointModel;
 import mg.mgmap.generic.model.TrackLogRef;
@@ -239,7 +242,13 @@ public class MGMapActivity extends MapViewerBase implements XmlRenderThemeMenuCa
         Pref<Boolean> prefSmooth4Routing = prefCache.get(R.string.preferences_smoothing4routing_key, true);
         Pref<String> prefSmoothDistance = prefCache.get(R.string.preferences_smoothing4routing_distance, ""+PointModelUtil.getCloseThreshold()/2f);
         Pref<String> prefRoutingAlgorithm = prefCache.get(R.string.FSRouting_routing_algorithm_key, "BidirectionalAStar");
-        graphFactory = new GGraphTileFactory().onCreate(mapDataStoreUtil, application.getElevationProvider(), prefWayDetails, prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance);
+        Pref<Boolean> prefUseDGraph = prefCache.get(R.string.FSRouting_pref_UseDGraph, false);
+        if (prefUseDGraph.getValue()){
+            graphFactory = new DGraphTileFactory().onCreate(application.getPersistenceManager().getRoutingCacheDir(), mapDataStoreUtil,
+                    application.getElevationProvider(), prefWayDetails, prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance);
+        } else {
+            graphFactory = new GGraphTileFactory().onCreate(mapDataStoreUtil, application.getElevationProvider(), prefWayDetails, prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance);
+        }
 
         featureServices.add(new FSTime(this));
         featureServices.add(new FSAlpha(this));
@@ -252,6 +261,7 @@ public class MGMapActivity extends MapViewerBase implements XmlRenderThemeMenuCa
         featureServices.add(new FSRecordingTrackLog(this));
 
         featureServices.add(new FSGraphDetails(this));
+        featureServices.add(new FSMapDetails(this));
         featureServices.add(new FSSearch(this));
         featureServices.add(new FSPosition(this));
         featureServices.add(new FSBeeline(this));
@@ -387,20 +397,6 @@ public class MGMapActivity extends MapViewerBase implements XmlRenderThemeMenuCa
 //        AndroidGraphicFactory.clearResourceMemoryCache(); // do this as very last action - otherwise some crash might occur
         mgLog.w("Destroy finished");
         super.onDestroy();
-    }
-
-    @Override
-    public void onTrimMemory(int level) {
-        super.onTrimMemory(level);
-        mgLog.i("level: "+level);
-        for (int i = featureServices.size() - 1; i >= 0; i--) { // reverse order
-            FeatureService microService = featureServices.get(i);
-            try {
-                microService.onTrimMemory(level);
-            } catch (Exception e) {
-                mgLog.w("onTrimMemory " + microService + " failed: " + e.getMessage());
-            }
-        }
     }
 
     /** Return the feature service by type  */
@@ -813,8 +809,13 @@ public class MGMapActivity extends MapViewerBase implements XmlRenderThemeMenuCa
         if (recreatePreferences.contains(key) && (!preferences.getBoolean(getResources().getString(R.string.MGMapApplication_pref_Restart), true))){
             FeatureService.getTimer().postDelayed(() -> {
                 getGraphFactory().clearCache();
+                for (TileCache tileCache : tileCaches){
+                    mgLog.d("purge "+tileCache);
+                    tileCache.purge();
+                }
 
                 boolean recreateAllMapsforge = !key.startsWith(MGMapLayerFactory.LAYER_PREF_KEY_PREFIX);
+                recreateAllMapsforge |= key.equals(getResources().getString(R.string.preference_choose_theme_key));
                 if (key.startsWith("mapsforge")){ // R.string.preferences_scale_key, R.string.preferences_scalebar_key, R.string.preferences_language_key
                     // reset mapsforge settings
                     mapView.getModel().displayModel.setUserScaleFactor(getUserScaleFactor());

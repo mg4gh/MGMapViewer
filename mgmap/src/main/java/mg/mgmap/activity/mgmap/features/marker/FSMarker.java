@@ -183,7 +183,9 @@ public class FSMarker extends FeatureService {
             } else {
                 markerTrackLogObservable.changed();
             }
-            register(new MarkerControlLayer());
+            MarkerControlLayer mcl = new MarkerControlLayer();
+            register(mcl);
+            mcl.init();
         } else {
             unregisterAllControl();
         }
@@ -225,6 +227,13 @@ public class FSMarker extends FeatureService {
 
 
     public class MarkerControlLayer extends ControlMVLayer<TrackLogRefApproach> {
+
+        public void init(){
+            mgLog.d("MarkerControlLayer created");
+            WriteablePointModel pmCenter = new WriteablePointModelImpl(getMapViewUtility().getCenter());
+            getApplication().getElevationProvider().setElevation(pmCenter);
+            getActivity().getGraphFactory().getGraph(pmCenter,pmCenter);
+        }
 
         @Override
         public boolean onTap(WriteablePointModel pmTap) {
@@ -332,7 +341,6 @@ public class FSMarker extends FeatureService {
     }
 
     private void moveMarkerPoint(TrackLog mtl, int segIdx, int tlpIdx, WriteablePointModel pos){
-        getApplication().getElevationProvider().setElevation(pos);
         TrackLogSegment segment = mtl.getTrackLogSegment(segIdx);
         segment.movePoint(tlpIdx, pos);
         mtlSupportProvider.pointMovedCallback(segment.get(tlpIdx));
@@ -345,7 +353,6 @@ public class FSMarker extends FeatureService {
     }
 
     private void addPoint(WriteableTrackLog mtl, WriteablePointModel pmTap){
-        getApplication().getElevationProvider().setElevation(pmTap);
         mtl.addPoint( pmTap );
         mtlSupportProvider.pointAddedCallback( pmTap );
     }
@@ -354,7 +361,6 @@ public class FSMarker extends FeatureService {
         assert (lineRef.getTrackLog() == mtl);
         TrackLogSegment segment = mtl.getTrackLogSegment(lineRef.getSegmentIdx());
         int tlpIdx = lineRef.getEndPointIndex();
-        getApplication().getElevationProvider().setElevation(pos);
         segment.addPoint(tlpIdx, pos);
         mtlSupportProvider.pointAddedCallback( pos );
     }

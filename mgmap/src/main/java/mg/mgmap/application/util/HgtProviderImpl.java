@@ -3,15 +3,19 @@ package mg.mgmap.application.util;
 import android.content.res.AssetManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.LruCache;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import mg.mgmap.activity.mgmap.MGMapActivity;
 import mg.mgmap.activity.mgmap.view.HgtGridView;
@@ -20,6 +24,7 @@ import mg.mgmap.generic.model.TrackLog;
 import mg.mgmap.generic.util.BgJob;
 import mg.mgmap.generic.util.BgJobGroup;
 import mg.mgmap.generic.util.BgJobGroupCallback;
+import mg.mgmap.generic.util.Pref;
 import mg.mgmap.generic.util.basic.IOUtil;
 import mg.mgmap.generic.util.basic.MGLog;
 import okhttp3.OkHttpClient;
@@ -37,25 +42,47 @@ public class HgtProviderImpl implements HgtProvider{
     private final MGMapApplication application;
     private final PersistenceManager persistenceManager;
     final AssetManager assetManager;
+    Pref<Boolean> useSB;
 
     /** This contains a list of all hgt files available from ESA or Sonny data */
     private final Properties hgtSize = new Properties();
 
     private final Handler timer;
-    private final LruCache<String, byte[]> hgtCache = new LruCache<>(4){
-        @Override
-        protected void entryRemoved(boolean evicted, String key, byte[] oldValue, byte[] newValue) {
-            super.entryRemoved(evicted, key, oldValue, newValue);
-            mgLog.i("drop from LRUCache: key="+key);
-        }
-    };
+    // Instead of using a LruCache now each hgt buffer will be supervised and dropped out, if last access time is above a limit
+    private final ArrayList<HgtBuffer> hgtBuffers = new ArrayList<>();
+    private final ArrayList<HgtBuffer> hgtBuffers2Delete = new ArrayList<>();
+
     private final Runnable ttCheckHgts = new Runnable() {
         @Override
         public void run() {
-            hgtCache.put(UUID.randomUUID().toString(), new byte[0]); // dummy value with "no" space will kick out large buffer, so its reducing memory usage
-            timer.postDelayed(ttCheckHgts, 5*60*1000L);
+            if (hgtBuffers.isEmpty()){
+                timer.postDelayed(ttCheckHgts, 35*1000L);
+            } else {
+                long lastAccessLimit = (hgtBuffers.size() > 1)? 30_000_000_000L : 300_000_000_000L;
+                for (HgtBuffer hgtBuffer : hgtBuffers){
+                    long now = System.nanoTime();
+                    long access = hgtBuffer.getAccessNanos();
+                    if ( (now-access) >= lastAccessLimit){
+                        hgtBuffers2Delete.add(hgtBuffer);
+                    }
+                }
+                applyHgtBuffersToDelete();
+                timer.postDelayed(ttCheckHgts, 5*1000L);
+            }
         }
     };
+
+    void applyHgtBuffersToDelete(){
+        if (!hgtBuffers2Delete.isEmpty()){
+            synchronized (this){
+                hgtBuffers.removeAll(hgtBuffers2Delete);
+                for (HgtBuffer hgtBuffer : hgtBuffers2Delete){
+                    hgtBuffer.cleanup();
+                }
+            }
+            hgtBuffers2Delete.clear();
+        }
+    }
 
 
     public HgtProviderImpl(MGMapApplication application, PersistenceManager persistenceManager, AssetManager assetManager){
@@ -68,7 +95,8 @@ public class HgtProviderImpl implements HgtProvider{
             mgLog.e(e);
         }
         timer = new Handler(Looper.getMainLooper());
-
+        timer.postDelayed(ttCheckHgts, 60*1000L);
+        useSB = application.getPrefCache().get("HgtProvider.useSB", true);
     }
 
     public void loadHgt(MGMapActivity activity, boolean all, ArrayList<String> hgtNames, String layerName, HgtGridView hgtGridView){
@@ -78,7 +106,7 @@ public class HgtProviderImpl implements HgtProvider{
                 if (hgtGridView != null){
                     hgtGridView.requestRedraw();
                 }
-                hgtCache.evictAll();
+                clearCache();
                 activity.getGraphFactory().clearCache();
                 TrackLog mtl = application.markerTrackLogObservable.getTrackLog();
                 if (mtl != null){
@@ -135,11 +163,13 @@ public class HgtProviderImpl implements HgtProvider{
     }
 
     public void clearCache(){
-        hgtCache.evictAll();
+        hgtBuffers2Delete.addAll(hgtBuffers);
+        applyHgtBuffersToDelete();
     }
-    public void cleanup(){
-        clearCache();
+
+    public synchronized void cleanup(){
         timer.removeCallbacks(ttCheckHgts);
+        clearCache();
     }
 
     private boolean hgtExists(String hgtName){
@@ -208,18 +238,47 @@ public class HgtProviderImpl implements HgtProvider{
         persistenceManager.dropHgt(hgtName);
     }
 
-    public synchronized byte[] getHgtBuf(String hgtName) { // assume hgt file exists
-        timer.removeCallbacks(ttCheckHgts);
-        timer.postDelayed(ttCheckHgts, 5*60*1000L);
-        byte[] buf;
+    public synchronized HgtBuffer getHgtBuf(String hgtName) {
+        HgtBuffer hgtBuffer;
         synchronized (this){
-            buf = hgtCache.get(hgtName);
-            if (buf == null){
-                buf = persistenceManager.getHgtBuf(hgtName);
-                hgtCache.put(hgtName, buf);
+            for (HgtBuffer aHgtBuffer : hgtBuffers){
+                if (hgtName.equals( aHgtBuffer.getName() )) return aHgtBuffer;
             }
+            hgtBuffer = getHgtBufInternal(hgtName);
+            if (hgtBuffer != null) hgtBuffers.add(hgtBuffer);
         }
+        return hgtBuffer;
+    }
+
+    public HgtBuffer getHgtBufInternal(String hgtName) {
+        long start = System.nanoTime();
+        HgtBuffer buf = null;
+        try {
+            File hgtFile = persistenceManager.getHgtFile(hgtName);
+            if (hgtFile.exists()){
+                if (hgtFile.length()>0){
+                    if (hgtFile.getName().endsWith("zip")){
+                        try (ZipFile zipFile = new ZipFile(hgtFile)){
+                            ZipEntry zipEntry = zipFile.getEntry(hgtName+".hgt");
+                            InputStream is = zipFile.getInputStream(zipEntry);
+                            buf = useSB.getValue()? new HgtBufferImplSB(hgtName,is) : new HgtBufferImplBA(hgtName,is);
+                        }
+                    } else {
+                        try (FileInputStream is = new FileInputStream(hgtFile)){
+                            buf = useSB.getValue()? new HgtBufferImplSB(hgtName,is) : new HgtBufferImplBA(hgtName,is);
+                        }
+                    }
+                } else { // is dummy hgt file
+                    buf = new HgtBufferImplSea(hgtName);
+                }
+            }
+        } catch (IOException e) { // should not happen
+            mgLog.e(e);
+            buf = null; // but if so, prevent accessing inconsistent data
+        }
+        mgLog.d("load HgtBuffer (useSB="+useSB.getValue()+") "+hgtName+" : "+((System.nanoTime()-start)/1_000_000)+"ms");
         return buf;
     }
+
 
 }

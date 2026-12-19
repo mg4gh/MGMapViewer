@@ -14,7 +14,6 @@
  */
 package mg.mgmap.activity.mgmap.features.routing;
 
-import android.content.ComponentCallbacks2;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -273,7 +272,7 @@ public class FSRouting extends FeatureService {
             while (runRouteCalcThread){
                 try {
                     synchronized (FSRouting.this){
-                        FSRouting.this.wait(100);
+                        FSRouting.this.wait(50);
                     }
                     if (refreshRequired.get() > 0){
                         if (lastRefreshRequired == refreshRequired.get()){ // no further refreshRequest within the last 100ms -> start calculation
@@ -303,7 +302,7 @@ public class FSRouting extends FeatureService {
             }
             mgLog.d("routeCalcThread terminating");
         });
-        routingThread.setName("routing");
+        routingThread.setName("routing"); // don't change - is used to identify this thread
         return routingThread;
     }
 
@@ -421,22 +420,6 @@ public class FSRouting extends FeatureService {
             FSRouting.this.notifyAll();
         }
         prefRoutingProfileId.deleteObservers();
-    }
-
-    @Override
-    public void onTrimMemory(int level) {
-        super.onTrimMemory(level);
-        if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL){
-            if (prefCalcRouteInProgress.getValue()){
-                TrackLog mtl = application.markerTrackLogObservable.getTrackLog();
-                if (mtl != null){
-                    routingEngine.refreshRequired.set(-1000);
-                    mgLog.w("abort routing due to onTrimMemory callback with TRIM_MEMORY_RUNNING_CRITICAL");
-                }
-            }
-            gFactory.clearCache(); // clear GGraphTileFactory cache
-            application.getHgtProvider().clearCache(); // clear HgtCache
-        }
     }
 
     @Override
@@ -572,12 +555,13 @@ public class FSRouting extends FeatureService {
             ApproachModel approachModel = gFactory.calcApproach(wpm, closeThreshold);
             if (approachModel != null){
                 PointModel pos = approachModel.getApproachNode();
-                mgLog.i("optimize Pos "+wpm+" to "+pos +String.format(Locale.ENGLISH," dist=%.1fm", approachModel.getApproachDistance() ));
+                mgLog.i("optimize "+wpm+" to "+pos +String.format(Locale.ENGLISH," dist=%.1fm", approachModel.getApproachDistance() ));
                 wpm.setLat(pos.getLat());
                 wpm.setLon(pos.getLon());
                 wpm.setEle(pos.getEle());
             } else {
-                mgLog.i("optimize Pos "+wpm + " no approach");
+                getApplication().getElevationProvider().setElevation(wpm);
+                mgLog.i("optimize "+wpm + " no approach");
             }
         }
 
