@@ -21,15 +21,16 @@ import mg.mgmap.generic.graph.WayAttributs;
 import mg.mgmap.generic.util.basic.MGLog;
 
 /** Store main content of a tile in a persistent way, especially:
- * - MetaData (20byte):
+ * - MetaData (32byte):
  *   - tileY (short)
  *   - tileX (short)
  *   - initialNodeCnt (int)
  *   - maxNodeCnt (int)
  *   - initialNeighbourCnt (int)
  *   - maxNeighbourCnt (int)
+ *   - numberOfWayAttributes (int)
+ *   - neighbourConnected (byte) (stored as long - to have proper alignment of further values)
  * - Mapping wayAttributesIdx (short) -> waValue (long)
- *   - numberOfWayAttributeMappings (int)
  *   - waValues (long) (size: numberOfWayAttributeMappings * 8)
  * - nodesBuffer (size: maxNodeCnt * NODE_SIZE)
  * - neighboursBuffer (size: maxNeighbourCnt * NEIGHBOUR_SIZE)
@@ -38,8 +39,9 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
 
     private static final MGLog mgLog = new MGLog(MethodHandles.lookup().lookupClass().getName());
 
+    static final short HEADER_SIZE = 32;
+
     File cacheDir = null;
-    short headerSize = 32;
 
     @Override
     public void init(File cacheDir) {
@@ -104,8 +106,8 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             tile.resetCosts();
 
             int numWayAttributes = tile.wayAttributesList.size();
-            int headerBufSize = headerSize + 8*numWayAttributes;
-            ByteBuffer buf = ByteBuffer.allocate(headerSize + 8*numWayAttributes);
+            int headerBufSize = HEADER_SIZE + 8*numWayAttributes;
+            ByteBuffer buf = ByteBuffer.allocate(HEADER_SIZE + 8*numWayAttributes);
             buf.putShort((short)tile.tile.tileY);
             buf.putShort((short)tile.tile.tileX);
             buf.putInt(tile.initialNodeCnt);
@@ -168,7 +170,7 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
         File fTile = new File(ydir, String.valueOf(tile.tile.tileX));
         if (!fTile.exists()) return false;
         try (FileChannel channel = FileChannel.open(fTile.toPath(), StandardOpenOption.READ)) {
-            ByteBuffer headerBuf = ByteBuffer.allocate(headerSize);
+            ByteBuffer headerBuf = ByteBuffer.allocate(HEADER_SIZE);
             while (headerBuf.hasRemaining()) {
                 int bytesRead = channel.read(headerBuf);
                 if (bytesRead == -1) {

@@ -18,11 +18,11 @@ public class AlgorithmStatistics {
     int maxPrioQueueSize = 0;
 
 
-    long fixNanos = 0; // summerize time in fixGraph of DGraphTile
-    long smoothNanos = 0; // summerize time in smooth of DGraphTile
-    long setupNanos = 0; // // summerize time from start of setupStarted till end of setupFinished of DGraphTile (includes fix and smooth)
-    long loadNanos = 0; // summerize time for calls to wayProvider.getWays() in DGraphTileFactory
-    long addNanos = 0; // summerize time for calls to wayProvider.getWays() in DGraphTileFactory
+    long fixNanos = 0; // summerized time in fixGraph of DGraphTile
+    long smoothNanos = 0; // summerized time in smooth of DGraphTile
+    long setupNanos = 0; // // summerized time from start of setupStarted till end of setupFinished of DGraphTile (includes fix and smooth)
+    long loadNanos = 0; // summerized time for calls to wayProvider.getWays() in DGraphTileFactory
+    long addNanos = 0; // summerized time in addLatLongs of DGraphTile
 
     @NonNull
     @Override
