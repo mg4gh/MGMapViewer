@@ -279,8 +279,8 @@ public class BidirectionalAStar extends DGraphAlgorithm {
 
         MultiPointModelImpl resultPath = new MultiPointModelImpl();
         if (matchNode.tileIdx != 0){
-            resultPath = getPath(matchNode, false, sourceApproachModel);
-            for (PointModel pm : getPath(matchNode, true, targetApproachModel)){
+            resultPath = getPath(matchNode, false, sourceApproachModel, true);
+            for (PointModel pm : getPath(matchNode, true, targetApproachModel, true)){
                 resultPath.addPoint(pm);
             }
         }
@@ -325,7 +325,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     }
 
     @SuppressWarnings({"ConstantValue"})
-    public MultiPointModelImpl getPath(DNode baseNode, boolean reverse, DApproach approachModel){
+    public MultiPointModelImpl getPath(DNode baseNode, boolean reverse, DApproach approachModel, boolean calcDuration){
         MultiPointModelImpl path = new MultiPointModelImpl();
 
         if ((baseNode != null) && (baseNode.nodeIdx != -1)){
@@ -346,13 +346,13 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     byte border = graphTile.getNbBorder(neighbourIdx);
                     DGraphTile neighbourNodeGraphTile = graphTile.neighbourTiles[border];
                     DNode neighbourNode = neighbourNodeGraphTile.getNode(neighbourNodeIdx);
-                    setDuration(graphTile, neighbourNode, neighbourIdx);
+                    if (calcDuration) setDuration(graphTile, neighbourNode, neighbourIdx);
                     path.addPoint( neighbourNode);
 
                     node = neighbourNode;
                 }
 
-                setDuration(graphTile, target, graphTile.getNbWayAttributesIdx(neighbourIdx), (float)PointModelUtil.distance(node, target), PointModelUtil.verticalDistance(node, target));
+                if (calcDuration) setDuration(graphTile, target, graphTile.getNbWayAttributesIdx(neighbourIdx), (float)PointModelUtil.distance(node, target), PointModelUtil.verticalDistance(node, target));
                 path.addPoint( target );
 
             } else { // none reverse
@@ -363,7 +363,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
 
                     if ((approachModel.tileIdx == node.tileIdx) && ((approachModel.node1Idx == node.nodeIdx) || (approachModel.node2Idx == node.nodeIdx))) break;
 
-                    setDuration(graphTile, node, neighbourIdx);
+                    if (calcDuration) setDuration(graphTile, node, neighbourIdx);
                     path.addPoint( 0, node );
 
                     int reverseNeighbourIdx = graphTile.getNbReverseIdx(neighbourIdx);
@@ -373,7 +373,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     node = neighbourNodeGraphTile.getNode(neighbourNodeIdx);
                 }
 
-                setDuration(graphTile, node, graphTile.getNbWayAttributesIdx(neighbourIdx), (float)PointModelUtil.distance(source, node), PointModelUtil.verticalDistance(source, node));
+                if (calcDuration) setDuration(graphTile, node, graphTile.getNbWayAttributesIdx(neighbourIdx), (float)PointModelUtil.distance(source, node), PointModelUtil.verticalDistance(source, node));
                 path.addPoint( 0, node );
                 source.setTimestamp(0);
                 path.addPoint( 0, source );
@@ -396,8 +396,8 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     public ArrayList<MultiPointModel> getBestPath(){
         ArrayList<MultiPointModel> paths = new ArrayList<>();
         if (source != null){ // performAlgo is in progress - after leaving the path data are reset due to put to persistent cache
-            paths.add(getPath(bestHeuristicNode, false, sourceApproachModel));
-            paths.add(getPath(bestReverseHeuristicNode, true, targetApproachModel));
+            paths.add(getPath(bestHeuristicNode, false, sourceApproachModel, false));
+            paths.add(getPath(bestReverseHeuristicNode, true, targetApproachModel, false));
             mgLog.d(String.format(Locale.ENGLISH, "best heuristic remaining distance: %.1f", PointModelUtil.distance(bestHeuristicNode, bestReverseHeuristicNode)));
         }
         return paths;
