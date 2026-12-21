@@ -259,8 +259,7 @@ public class WayAttributesManager {
         if (waMap.containsKey(waValue)) {
             return waMap.get(waValue);
         }
-        WayAttributs wa = new WayAttributs(way);
-        wa.waValue = waValue;
+        WayAttributs wa = new WayAttributs(way, waValue);
         waMap.put(waValue, wa);
         return wa;
     }
@@ -268,7 +267,7 @@ public class WayAttributesManager {
     public static WayAttributs getWayAttributs(long waValue) {
         WayAttributs wa = waMap.get(waValue);
         if (wa == null){
-            wa = new WayAttributs();
+            wa = new WayAttributs(waValue);
 
             wa.highway = WA_Highway_values[(int)((waValue>>>WA_HIGHWAY_BIT_SHIFT) & WA_HIGHWAY_MASK)].name().toLowerCase();
             if (wa.highway.equals("unset")) wa.highway = null;
@@ -293,8 +292,6 @@ public class WayAttributesManager {
             wa.incline_dir = WA_INCLINE_DIR_values[(int)((waValue>>>WA_INCLINE_DIR_BIT_SHIFT) & WA_INCLINE_DIR_MASK)].name().toLowerCase();
             if (wa.incline_dir.equals("unset")) wa.incline_dir = null;
             wa.onewayBic = ((int) ((waValue>>>WA_ONEWAY_BIT_SHIFT) & WA_ONEWAY_MASK)) == WA_Oneway.OW_BIC.ordinal();
-
-            wa.waValue = waValue;
         }
         return wa;
     }

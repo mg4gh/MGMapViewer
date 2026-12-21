@@ -23,11 +23,14 @@ public class WayAttributs {
 
     private Object derivedData; // profile specific, will be reset on profile change
 
-    long waValue = 0;
+    final long waValue;
 
-    public WayAttributs() {}
+    public WayAttributs(long waValue) {
+        this.waValue = waValue;
+    }
 
-    public WayAttributs(Way way) {
+    public WayAttributs(Way way, long waValue) {
+        this(waValue);
 
         String oneway = null;
         String oneway_bic = null;
