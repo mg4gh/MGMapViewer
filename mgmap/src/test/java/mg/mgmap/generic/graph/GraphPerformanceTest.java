@@ -37,7 +37,7 @@ import mg.mgmap.generic.util.basic.MGLog;
 
 @FixMethodOrder(MethodSorters.NAME_ASCENDING )
 public class GraphPerformanceTest {
-    RoutingProfile rp = new TrekkingBike();
+    RoutingProfile rp = new TrekkingBike(100);
 
 
     PointModel pm1 = new PointModelImpl(49.405673,8.679079);

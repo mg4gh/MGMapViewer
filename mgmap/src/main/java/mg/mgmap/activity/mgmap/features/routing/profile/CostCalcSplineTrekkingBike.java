@@ -21,7 +21,7 @@ public class CostCalcSplineTrekkingBike implements CostCalculator {
 
     public CostCalcSplineTrekkingBike(WayAttributs wayTagEval, IfProfileCostCalculator profile) {
         mProfileCalculator = profile;
-        oneway = wayTagEval.oneway;
+        oneway = wayTagEval.onewayBic;
         if ( mgLog.level.ordinal() <= MGLog.Level.VERBOSE.ordinal() ){
             AttributsHashMap.put(this,wayTagEval);
         }

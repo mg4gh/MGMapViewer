@@ -1,6 +1,7 @@
 package mg.mgmap.generic.graph;
 
 import androidx.annotation.NonNull;
+import androidx.webkit.internal.ApiFeature;
 
 import org.mapsforge.core.model.Tag;
 import org.mapsforge.map.datastore.Way;
@@ -16,15 +17,14 @@ public class WayAttributs {
     public String surface = null;
     public String mtbScale = null;
     public String mtbScaleUp = null;
-
     public String trackType = null;
     public String network = null;
-    public final boolean onewayBic;
+    public String hknetwork = null;
+    public String incline_dir = null;
+    public boolean onewayBic;
 //    additional tags that might be used in future
 //    public String service = null;
 //    public String trail_visibility = null;
-
-    final StringBuilder sb = new StringBuilder();
 
     private Object derivedData; // profile specific, will be reset on profile change
 
@@ -78,10 +78,13 @@ public class WayAttributs {
                 case "oneway:bicycle":
                     oneway_bic = tag.value;
                     break;
-                case "smoothness":
+                case "incline_dir":
+                    incline_dir = tag.value;
+                    break;
+    /*            case "smoothness":
                     boolean smoothness = true;
                     break;
-     /*           case "name":
+                case "name":
                     name = tag.value;
                     break;
                 case "service":
@@ -92,7 +95,8 @@ public class WayAttributs {
                 "motorway".equals(highway) || "trunk".equals(highway))) {
             accessible = false;
         } */
-        this.onewayBic = ( "yes".equals(oneway) && !"ow_bic_no".equals(oneway_bic));
+
+        this.onewayBic =    ( "yes".equals(oneway) && !"ow_bic_no".equals(oneway_bic));
     }
 
     public Object getDerivedData() {
@@ -110,13 +114,13 @@ public class WayAttributs {
     @NonNull
     @Override
     public String toString() {
-        return Integer.toHexString(hashCode());
+        return String.format("%016x", waValue);
     }
 
 
     public String toDetailedString() {
         return "WayAttributs{" +
-                "hash='" + Integer.toHexString(hashCode()) + "\n"+
+                "hash='" + String.format("%016x", waValue) + "'\n"+
                 ", highway='" + highway + '\'' +
                 ", bicycle='" + bicycle + '\'' +
                 ", access='" + access + '\'' +
@@ -125,18 +129,20 @@ public class WayAttributs {
                 ", mtbScale='" + mtbScale + '\'' +
                 ", mtbScaleUp='" + mtbScaleUp + '\'' +
                 ", trackType='" + trackType + '\'' +
+                ", hknetwork='" + hknetwork + '\'' +
                 ", network='" + network + '\'' +
                 ", onewayBic=" + onewayBic +
+                ", incline_dir=" + incline_dir +
                 ", derivedData=" + derivedData +
                 '}';
     }
 
-    @Override
+/*    @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
 
         WayAttributs that = (WayAttributs) o;
-        return onewayBic == that.onewayBic && Objects.equals(highway, that.highway) && Objects.equals(bicycle, that.bicycle) && Objects.equals(access, that.access) && Objects.equals(cycleway, that.cycleway) && Objects.equals(surface, that.surface) && Objects.equals(mtbScale, that.mtbScale) && Objects.equals(mtbScaleUp, that.mtbScaleUp) && Objects.equals(trackType, that.trackType) && Objects.equals(network, that.network);
+        return onewayBic == that.onewayBic && Objects.equals(highway, that.highway) && Objects.equals(bicycle, that.bicycle) && Objects.equals(access, that.access) && Objects.equals(cycleway, that.cycleway) && Objects.equals(surface, that.surface) && Objects.equals(mtbScale, that.mtbScale) && Objects.equals(mtbScaleUp, that.mtbScaleUp) && Objects.equals(trackType, that.trackType) && Objects.equals(network, that.network) && Objects.equals(hknetwork, that.hknetwork) && Objects.equals(incline_dir, that.incline_dir);
     }
 
     @Override
@@ -149,9 +155,10 @@ public class WayAttributs {
         result = 31 * result + Objects.hashCode(mtbScale);
         result = 31 * result + Objects.hashCode(mtbScaleUp);
         result = 31 * result + Objects.hashCode(trackType);
+        result = 31 * result + Objects.hashCode(hknetwork);
         result = 31 * result + Objects.hashCode(network);
         result = 31 * result + Boolean.hashCode(onewayBic);
-        result = 31 * result + Objects.hashCode(derivedData);
+        result = 31 * result + Objects.hashCode(incline_dir);
         return result;
-    }
+    } */
 }

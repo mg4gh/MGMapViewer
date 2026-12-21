@@ -10,6 +10,10 @@ public class TrekkingBike extends RoutingProfile {
         super(new CostCalcSplineProfile( new SplineProfileContextTrekkingBike(powerPercent) ));
     }
 
+    public TrekkingBike( ) {
+        this(100);
+    }
+
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {
         return new CostCalcSplineTrekkingBike(wayAttributs, (CostCalcSplineProfile) profileCalculator);
     }

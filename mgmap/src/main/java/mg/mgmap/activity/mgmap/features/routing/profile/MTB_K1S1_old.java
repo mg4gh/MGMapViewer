@@ -5,9 +5,9 @@ import mg.mgmap.activity.mgmap.features.routing.CostCalculator;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
-public class MTB_K1S1 extends RoutingProfile {
+public class MTB_K1S1_old extends RoutingProfile {
 
-    public MTB_K1S1( ) {
+    public MTB_K1S1_old( ) {
         super(new CostCalcSplineProfile( new SplineProfileContextMTB_old(100,100) ));
     }
 

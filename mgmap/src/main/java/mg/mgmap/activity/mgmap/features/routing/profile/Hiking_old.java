@@ -5,9 +5,9 @@ import mg.mgmap.activity.mgmap.features.routing.CostCalculator;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
-public class Hiking extends RoutingProfile {
+public class Hiking_old extends RoutingProfile {
 
-    public Hiking( ) {
+    public Hiking_old( ) {
         super(new CostCalculatorHiking());
     }
 

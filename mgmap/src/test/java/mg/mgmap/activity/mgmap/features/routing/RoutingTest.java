@@ -15,7 +15,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2;
+import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.ShortestDistance;
 import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
 import mg.mgmap.application.util.ElevationProvider;
@@ -89,7 +89,7 @@ public class RoutingTest {
             PointModel opm6 = gGraphTileFactory.calcApproach(pm6, 32).getApproachNode();
             RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
             routingEngine.setRoutingProfile(new ShortestDistance());
-//            routingEngine.setRoutingProfile(new MTB_K2S2());
+//            routingEngine.setRoutingProfile(new MTB_K2S2_old());
             routingEngine.refreshRequired.set(0);
             WriteableTrackLog mtl = new WriteableTrackLog("test_mtl");
             mtl.startTrack(1L);
@@ -114,7 +114,7 @@ public class RoutingTest {
             PointModel opm6 = graphTileFactory.calcApproach(pm6, 32).getApproachNode();
             RoutingEngine routingEngine = new RoutingEngine(graphTileFactory, interactiveRoutingContext, new ObservableImpl());
             routingEngine.setRoutingProfile(new ShortestDistance());
-//            routingEngine.setRoutingProfile(new MTB_K2S2());
+//            routingEngine.setRoutingProfile(new MTB_K2S2_old());
             routingEngine.refreshRequired.set(0);
             WriteableTrackLog mtl = new WriteableTrackLog("test_mtl");
             mtl.startTrack(1L);
@@ -385,7 +385,7 @@ public class RoutingTest {
 
         }
 
-        routingEngine.setRoutingProfile(new MTB_K2S2());
+        routingEngine.setRoutingProfile(new MTB_K2S2_old());
         routingEngine.refreshRequired.set(0);
 
         {

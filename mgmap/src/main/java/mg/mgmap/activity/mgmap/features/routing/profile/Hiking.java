@@ -5,10 +5,14 @@ import mg.mgmap.activity.mgmap.features.routing.CostCalculator;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
-public class Hiking_Sp extends RoutingProfile {
+public class Hiking extends RoutingProfile {
 
-    public Hiking_Sp( int powerPercent) {
+    public Hiking(int powerPercent) {
         super(new CostCalcSplineProfile(new SplineProfileContextHiking(true,powerPercent)));
+    }
+
+    public Hiking( ) {
+        this(100);
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {

@@ -7,12 +7,14 @@ import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.LinearSpline;
 import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.SplineUtil;
 
 public class SplineProfileContextHiking implements IfSplineProfileContext {
+    private static final float[] cTerr = {0.005f,0.006f,0.008f,0.01f,0.012f,0.015f,0.015f};
+    private static final float watt0 = 65.0f ;
+    private static final float t_ref = (float) (1f/ProfileUtil.getWalkingVelocity(0,watt0,cTerr[0]));
 
-    private final float watt0 = 65.0f ;
     private final int powerDurPercent ;
     boolean fullCalc;
 
-    private static final float[] cTerr = {0.005f,0.006f,0.008f,0.01f,0.012f,0.015f,0.015f};
+
 
     public SplineProfileContextHiking(boolean fullCalc,int powerDurPercent){
         this.fullCalc = fullCalc;
@@ -44,30 +46,31 @@ public class SplineProfileContextHiking implements IfSplineProfileContext {
 //        float[] durations = {3f,1f,1f,4f,6f};
 //        float[] durations = {3f,1f,1f,2f,4f};
 //        return new LinearSpline(slopes, durations, new IfSplineDef.Linear());
-        return calcDurationSpline(sc);
+        return calcSpline(sc, watt0);
     }
 
     @Override
     public IfSpline calcDurationSpline(int sc) {
-        float fd = 10.5f;
-        float off = 0.1f;
-        float vbase = 5.25f - 0.1f*sc;
-        float t_base = 3.6f/vbase;
-        float t_m10Pcnt = t_base/1.3f;
-        float watt = 1.5f*watt0;
+       return calcSpline(sc, watt0*powerDurPercent/100f);
+    }
+
+    public IfSpline calcSpline(int sc, float watt0) {
+
+        float t_base = (float) (1f/ProfileUtil.getWalkingVelocity(0,watt0,cTerr[sc]));
+
+        float fd = 7f*t_base/t_ref;
+        float t_m75Pcnt = t_base/1.2f;
 
         float[] slopes = new float[]{-0.5f, -0.3f, -0.075f, 0.0f, 0.2f, 0.5f};
         float[] durations = new float[slopes.length];
 
-        durations[0] = (-slopes[0]-off)*fd;
-        durations[1] = (-slopes[1]-off)*fd;
-        durations[2] = t_m10Pcnt;
- /*       durations[3] = t_base;
-        durations[4] = slopes[4]*fu;
-        durations[5] = slopes[5]*fu; */
-        durations[3] = (float) (1f/ProfileUtil.getWalkingVelocity(0,watt0,cTerr[sc]));
-        durations[4] = (float) (1f/ProfileUtil.getWalkingVelocity(slopes[4],watt,cTerr[sc]));
-        durations[5] = (float) (1.1f/ProfileUtil.getWalkingVelocity(slopes[5],watt,cTerr[sc]));
+        durations[2] = t_m75Pcnt;
+        durations[1] = durations[2] + (-slopes[1]+slopes[2])*fd;
+        durations[0] = durations[1] + (-slopes[0]+slopes[1])*fd*1.6f;
+
+        durations[3] = t_base;
+        durations[4] = (float) (1f/ProfileUtil.getWalkingVelocity(slopes[4],watt0*1.5f,cTerr[sc]));
+        durations[5] = (float) (1.1f/ProfileUtil.getWalkingVelocity(slopes[5],watt0*1.5f,cTerr[sc]));
 
         return new CubicSpline(slopes, durations, new IfSplineDef.Natural());
     }

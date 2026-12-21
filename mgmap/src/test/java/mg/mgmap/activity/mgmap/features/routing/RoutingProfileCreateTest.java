@@ -237,7 +237,7 @@ public class RoutingProfileCreateTest {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.VERBOSE);
         MGLog.setUnittest(true);
         factory = SplineProfileContextMTB::new;
-        CostCalcSplineProfile costCalcSplineProfileHike = new CostCalcSplineProfile(new SplineProfileContextHiking(false,-1));// new SplineProfileTestContextMTB(100,100));
+        CostCalcSplineProfile costCalcSplineProfileHike = new CostCalcSplineProfile(new SplineProfileContextHiking(false,50 ));// new SplineProfileTestContextMTB(100,100));
         checkSurfaceCats(costCalcSplineProfileHike, new StringBuilder(),-0.4f,0.4f, true);
         softAssert.assertAll();
     }
@@ -317,8 +317,20 @@ public class RoutingProfileCreateTest {
         softAssert.assertAll();
     }
 
+    @Test
+    public void VaryContext_Hiking() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.VERBOSE);
+        for (int powPrcnt = 50 ; powPrcnt <= 200 ; powPrcnt = powPrcnt * 2) {
+            CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile( new SplineProfileContextHiking(false,powPrcnt ));
+            StringBuilder msg = new StringBuilder("PowerPrcnt=" + powPrcnt);
+            checkSurfaceCats(costCalcSplineProfile, msg,-0.4f,0.4f,true);
+        }
+        softAssert.assertAll();
+    }
 
-    void checkProfile(CostCalcSplineProfile costCalcSplineProfile, StringBuilder msg, float slStart, float slStop){
+
+
+    void checkProfile(CostCalcSplineProfile costCalcSplineProfile, StringBuilder msg, float slStart,  float slStop){
         checkSurfaceCats(costCalcSplineProfile, msg,slStart,slStop,false);
 //        compareSurfaceCats(costCalcSplineProfile, msg);
     }

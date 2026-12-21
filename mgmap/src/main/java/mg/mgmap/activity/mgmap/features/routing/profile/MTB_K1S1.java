@@ -5,10 +5,14 @@ import mg.mgmap.activity.mgmap.features.routing.CostCalculator;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
-public class MTB_K1S1_NI extends RoutingProfile {
+public class MTB_K1S1 extends RoutingProfile {
 
-    public MTB_K1S1_NI(int powerPercent ) {
+    public MTB_K1S1(int powerPercent ) {
         super(new CostCalcSplineProfile( new SplineProfileContextMTB(100,100,powerPercent) ));
+    }
+
+    public MTB_K1S1( ) {
+        this(100);
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {

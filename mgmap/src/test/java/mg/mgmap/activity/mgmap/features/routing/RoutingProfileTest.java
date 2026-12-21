@@ -18,11 +18,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import mg.mgmap.activity.mgmap.features.routing.profile.CostCalcSplineProfile;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1;
+import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1_2F;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2;
+import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2_2F;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3;
+import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3_2F;
 import mg.mgmap.activity.mgmap.features.routing.profile.SplineProfileContextMTB;
 import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
@@ -32,7 +32,7 @@ import mg.mgmap.application.util.HgtProvider2;
 import mg.mgmap.application.util.WayProviderHelper;
 import mg.mgmap.generic.graph.impl2.GGraphTileFactory;
 //import mg.mgmap.generic.graph.impl.GGraphTileFactory;
-import mg.mgmap.generic.graph.impl2.RoutingSummary;
+import mg.mgmap.generic.graph.RoutingSummary;
 import mg.mgmap.generic.model.PointModel;
 import mg.mgmap.generic.model.PointModelImpl;
 import mg.mgmap.generic.model.PointModelUtil;
@@ -309,9 +309,9 @@ public class RoutingProfileTest {
             trackResults.put(trackResult.trackResultKey,trackResult.trackResultValues);
         }
 
-        mtb_k1s1 =  new MTB_K1S1();
-        mtb_k2s2 =  new MTB_K2S2(); //
-        mtb_k3s3 =  new MTB_K3S3();
+        mtb_k1s1 =  new MTB_K1S1_old();
+        mtb_k2s2 =  new MTB_K2S2_old(); //
+        mtb_k3s3 =  new MTB_K3S3_old();
         tests = defineTests(mtb_k1s1,mtb_k2s2,mtb_k3s3,treckingBike);
         if (testFilter!=null) tests = new Tests(tests,"nix");
         for ( Map.Entry<String,TestDef> entry : tests.entrySet() ){

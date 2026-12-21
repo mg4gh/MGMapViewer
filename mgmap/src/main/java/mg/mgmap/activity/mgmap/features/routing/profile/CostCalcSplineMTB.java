@@ -101,7 +101,7 @@ public class CostCalcSplineMTB implements CostCalculator {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        if (wayTagEval.oneway)
+        if (wayTagEval.onewayBic)
             this.direction = dir.oneway;
         else
             this.direction = direction;
