@@ -5,27 +5,28 @@ import mg.mgmap.activity.mgmap.features.routing.CostCalculator;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
-public class Hiking_Sp extends RoutingProfile {
+public class MTB_K1S1 extends RoutingProfile {
 
-    public Hiking_Sp( ) {
-        super(new CostCalcSplineProfile(new SplineProfileContextHiking(true,-1)));
+    public MTB_K1S1( ) {
+        super(new CostCalcSplineProfile( new SplineProfileContextMTB_old(100,100) ));
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {
-        return new CostCalcSplineHiking(wayAttributs,(CostCalcSplineProfile) profileCalculator);
+        return new CostCalcSplineMTB(wayAttributs, (CostCalcSplineProfile) profileCalculator);
     }
+
+
     @Override
     public int getIconIdActive() {
-        return R.drawable.rp_hiking_a;
+        return R.drawable.rp_mtb_k1s1_a;
     }
 
     @Override
     protected int getIconIdInactive() {
-        return R.drawable.rp_hiking_i;
+        return R.drawable.rp_mtb_k1s1_i;
     }
-
     @Override
     protected int getIconIdCalculating() {
-        return R.drawable.rp_hiking_c;
+        return R.drawable.rp_mtb_k1s1_c;
     }
 }
