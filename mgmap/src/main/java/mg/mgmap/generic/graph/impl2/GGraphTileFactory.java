@@ -33,6 +33,7 @@ import mg.mgmap.generic.graph.ApproachModel;
 import mg.mgmap.generic.graph.Graph;
 import mg.mgmap.generic.graph.GraphAlgorithm;
 import mg.mgmap.generic.graph.GraphFactory;
+import mg.mgmap.generic.graph.WayAttributesManager;
 import mg.mgmap.generic.graph.WayAttributs;
 import mg.mgmap.generic.model.BBox;
 import mg.mgmap.generic.model.MultiPointModelImpl;
@@ -464,7 +465,7 @@ public class GGraphTileFactory implements GraphFactory {
         for (Way way : wayProvider.getWays(tile)) {
             if (wayProvider.isWayForRouting(way)){
 
-                WayAttributs wayAttributs = new WayAttributs(way);
+                WayAttributs wayAttributs = new WayAttributs(way, WayAttributesManager.waValue(way));
                 gGraphTile.addLatLongs( wayAttributs, way.latLongs[0]);
 
                 // now setup rawWays

@@ -33,7 +33,7 @@ public class WayAttributesManager {
     static final WA_Cycleway[] WA_Cycleway_values = WA_Cycleway.values();
 
     public static int WA_SURFACE_BIT_SHIFT = WA_CYCLEWAY_BIT_SHIFT + WA_CYCLEWAY_BIT_LENGTH;
-    public static int WA_SURFACE_BIT_LENGTH = 4;
+    public static int WA_SURFACE_BIT_LENGTH = 5;
     static final int WA_SURFACE_MASK =  ((1<<WA_SURFACE_BIT_LENGTH)-1);
     enum WA_Surface {UNSET, OTHER, ASPHALT, SMOOTH_PAVED, PAVED, COMPACTED, FINE_GRAVEL, PAVED_STONES, ROUGH_PAVED, GRAVEL, RAW, UNPAVED, WINTER}
     static final WA_Surface[] WA_Surface_values = WA_Surface.values();
@@ -74,13 +74,11 @@ public class WayAttributesManager {
     enum WA_INCLINE_DIR {UNSET, OTHER, UP, DOWN}
     static final WA_INCLINE_DIR[] WA_INCLINE_DIR_values = WA_INCLINE_DIR.values();
 
-
     public static int WA_ONEWAY_BIT_SHIFT = 60;
     public static int WA_ONEWAY_BIT_LENGTH = 2;
     static final int WA_ONEWAY_MASK =  ((1<<WA_ONEWAY_BIT_LENGTH)-1);
     enum WA_Oneway {UNSET, OTHER, OW_BIC}
     static final WA_Oneway[] WA_Oneway_values = WA_Oneway.values();
-
 
 
     public static HashMap<Long, WayAttributs> waMap = new HashMap<>();
@@ -261,8 +259,7 @@ public class WayAttributesManager {
         if (waMap.containsKey(waValue)) {
             return waMap.get(waValue);
         }
-        WayAttributs wa = new WayAttributs(way);
-        wa.waValue = waValue;
+        WayAttributs wa = new WayAttributs(way, waValue);
         waMap.put(waValue, wa);
         return wa;
     }
@@ -270,7 +267,7 @@ public class WayAttributesManager {
     public static WayAttributs getWayAttributs(long waValue) {
         WayAttributs wa = waMap.get(waValue);
         if (wa == null){
-            wa = new WayAttributs();
+            wa = new WayAttributs(waValue);
 
             wa.highway = WA_Highway_values[(int)((waValue>>>WA_HIGHWAY_BIT_SHIFT) & WA_HIGHWAY_MASK)].name().toLowerCase();
             if (wa.highway.equals("unset")) wa.highway = null;
@@ -294,9 +291,7 @@ public class WayAttributesManager {
             if (wa.hknetwork.equals("unset")) wa.hknetwork = null;
             wa.incline_dir = WA_INCLINE_DIR_values[(int)((waValue>>>WA_INCLINE_DIR_BIT_SHIFT) & WA_INCLINE_DIR_MASK)].name().toLowerCase();
             if (wa.incline_dir.equals("unset")) wa.incline_dir = null;
-            wa.onewayBic = ((int) ((waValue >>> WA_ONEWAY_BIT_SHIFT) & WA_ONEWAY_MASK)) == WA_Oneway.OW_BIC.ordinal();
-
-            wa.waValue = waValue;
+            wa.onewayBic = ((int) ((waValue>>>WA_ONEWAY_BIT_SHIFT) & WA_ONEWAY_MASK)) == WA_Oneway.OW_BIC.ordinal();
         }
         return wa;
     }

@@ -13,7 +13,6 @@
 | FSGrad.wayDetails | FSGrad_pref_WayDetails_key | prefWayDetails | boolean | false  | FSGraphDetails; FSRouting | - | no |
 | Layers.showAlphaLayers | Layers_qc_showAlphaLayers | prefAlphaLayers | boolean | false | FSAlpha | FSAlpha |  no |
 | Layers.showAlphaTracks | Layers_qc_showAlphaTracks | prefAlphaTracks | boolean | false | FSAlpha | FSAlpha |  no |
-
 | - | editMarkerTrack | boolean | MGMapApplication.\<create> false; | ControlView; MSMarker; MSRouting | + | no |
 | - | routingHints | boolean | MGMapApplication.\<create> false; | ControlView; MSRoutingHint; RoutingHintService | + | no |
 | - | showRouting | boolean | MGMapApplication.\<create> true; | MSRouting; \<RoutingControls> | - | no |
