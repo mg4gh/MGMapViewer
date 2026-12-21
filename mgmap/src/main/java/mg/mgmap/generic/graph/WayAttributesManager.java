@@ -9,63 +9,75 @@ import java.util.HashMap;
 public class WayAttributesManager {
 
     static int WA_HIGHWAY_BIT_SHIFT = 0;
-    static int WA_HIGHWAY_BIT_LENGTH = 5;
+    static int WA_HIGHWAY_BIT_LENGTH = 6;
     static final int WA_HIGHWAY_MASK =  ((1<<WA_HIGHWAY_BIT_LENGTH)-1);
-    enum WA_Highway {UNSET, TRUNK, TRUNK_LINK, PRIMARY, PRIMARY_LINK, SECONDARY, SECONDARY_LINK, TERTIARY, TERTIARY_LINK, UNCLASSIFIED, RESIDENTIAL, LIVING_STREET, SERVICE, SERVICES, TRACK, PATH, CYCLEWAY, FOOTWAY, PEDESTRIAN, STEPS, CONSTRUCTION, MOTORWAY, MOTORWAY_LINK, ELEVATOR, BUSWAY, ROAD, BRIDLEWAY, VIA_FERRATA, RACEWAY, OTHER}
+    enum WA_Highway {UNSET, OTHER, TRUNK, TRUNK_LINK, PRIMARY, PRIMARY_LINK, SECONDARY, SECONDARY_LINK, TERTIARY, TERTIARY_LINK, UNCLASSIFIED, RESIDENTIAL, LIVING_STREET, SERVICE, SERVICES, TRACK, PATH, CYCLEWAY, FOOTWAY, PEDESTRIAN, STEPS, CONSTRUCTION, MOTORWAY, MOTORWAY_LINK, ELEVATOR, BUSWAY, ROAD, BRIDLEWAY, VIA_FERRATA, RACEWAY}
     static final WA_Highway[] WA_Highway_values = WA_Highway.values();
 
     public static int WA_BICYCLE_BIT_SHIFT = WA_HIGHWAY_BIT_SHIFT + WA_HIGHWAY_BIT_LENGTH;
     static int WA_BICYCLE_BIT_LENGTH = 4;
     static final int WA_BICYCLE_MASK =  ((1<<WA_BICYCLE_BIT_LENGTH)-1);
-    enum WA_Bicycle {UNSET, PRIVATE, BIC_YES, BIC_NO, BIC_DESIGNATED, BIC_PERMISSIVE, BIC_PRIVATE, BIC_DESTINATION, BIC_FORESTRY, BIC_PERMIT, OTHER}
+    enum WA_Bicycle {UNSET, OTHER, PRIVATE, BIC_YES, BIC_NO, BIC_DESIGNATED, BIC_PERMISSIVE, BIC_PRIVATE, BIC_DESTINATION, BIC_FORESTRY, BIC_PERMIT}
     static final WA_Bicycle[] WA_Bicycle_values = WA_Bicycle.values();
 
     public static int WA_ACCESS_BIT_SHIFT = WA_BICYCLE_BIT_SHIFT + WA_BICYCLE_BIT_LENGTH;
     public static int WA_ACCESS_BIT_LENGTH = 4;
     static final int WA_ACCESS_MASK =  ((1<<WA_ACCESS_BIT_LENGTH)-1);
-    public enum WA_Access {UNSET, PRIVATE, NO, ACC_NO, DESTINATION, PERMISSIVE, PERMIT, FORESTRY, OTHER}
+    public enum WA_Access {UNSET, OTHER, PRIVATE, NO, ACC_NO, DESTINATION, PERMISSIVE, PERMIT, FORESTRY}
     static final WA_Access[] WA_Access_values = WA_Access.values();
 
     public static int WA_CYCLEWAY_BIT_SHIFT = WA_ACCESS_BIT_SHIFT + WA_ACCESS_BIT_LENGTH;
-    public static int WA_CYCLEWAY_BIT_LENGTH = 2;
+    public static int WA_CYCLEWAY_BIT_LENGTH = 3;
     public static final int WA_CYCLEWAY_MASK =  ((1<<WA_CYCLEWAY_BIT_LENGTH)-1);
-    enum WA_Cycleway {UNSET, SET, OTHER}
+    enum WA_Cycleway {UNSET, OTHER, SET}
     static final WA_Cycleway[] WA_Cycleway_values = WA_Cycleway.values();
 
     public static int WA_SURFACE_BIT_SHIFT = WA_CYCLEWAY_BIT_SHIFT + WA_CYCLEWAY_BIT_LENGTH;
-    public static int WA_SURFACE_BIT_LENGTH = 4;
+    public static int WA_SURFACE_BIT_LENGTH = 5;
     static final int WA_SURFACE_MASK =  ((1<<WA_SURFACE_BIT_LENGTH)-1);
-    enum WA_Surface {UNSET, ASPHALT, SMOOTH_PAVED, PAVED, COMPACTED, FINE_GRAVEL, PAVED_STONES, ROUGH_PAVED, GRAVEL, RAW, UNPAVED, WINTER, OTHER}
+    enum WA_Surface {UNSET, OTHER, ASPHALT, SMOOTH_PAVED, PAVED, COMPACTED, FINE_GRAVEL, PAVED_STONES, ROUGH_PAVED, GRAVEL, RAW, UNPAVED, WINTER}
     static final WA_Surface[] WA_Surface_values = WA_Surface.values();
 
     public static int WA_MTB_SCALE_BIT_SHIFT = WA_SURFACE_BIT_SHIFT + WA_SURFACE_BIT_LENGTH;
     public static int WA_MTB_SCALE_BIT_LENGTH = 4;
     static final int WA_MTB_SCALE_MASK =  ((1<<WA_MTB_SCALE_BIT_LENGTH)-1);
-    enum WA_MtbScale {UNSET, MTBS_0, MTBS_1, MTBS_2, MTBS_3, MTBS_4, MTBS_5, MTBS_6, OTHER}
+    enum WA_MtbScale {UNSET, OTHER, MTBS_0, MTBS_1, MTBS_2, MTBS_3, MTBS_4, MTBS_5, MTBS_6}
     static final WA_MtbScale[] WA_MtbScale_values = WA_MtbScale.values();
 
     public static int WA_MTB_SCALE_UP_BIT_SHIFT = WA_MTB_SCALE_BIT_SHIFT + WA_MTB_SCALE_BIT_LENGTH;
-    public static int WA_MTB_SCALE_UP_BIT_LENGTH = 3;
+    public static int WA_MTB_SCALE_UP_BIT_LENGTH = 4;
     static final int WA_MTB_SCALE_UP_MASK =  ((1<<WA_MTB_SCALE_UP_BIT_LENGTH)-1);
-    enum WA_MtbScaleUp {UNSET, MTBU_0, MTBU_1, MTBU_2, MTBU_3, MTBU_4, MTBU_5, OTHER}
+    enum WA_MtbScaleUp {UNSET, OTHER, MTBU_0, MTBU_1, MTBU_2, MTBU_3, MTBU_4, MTBU_5}
     static final WA_MtbScaleUp[] WA_MtbScaleUp_values = WA_MtbScaleUp.values();
 
     public static int WA_TRACK_TYPE_BIT_SHIFT = WA_MTB_SCALE_UP_BIT_SHIFT + WA_MTB_SCALE_UP_BIT_LENGTH;
-    public static int WA_TRACK_TYPE_BIT_LENGTH = 3;
+    public static int WA_TRACK_TYPE_BIT_LENGTH = 4;
     static final int WA_TRACK_TYPE_MASK =  ((1<<WA_TRACK_TYPE_BIT_LENGTH)-1);
-    enum WA_TrackType {UNSET, GRADE1, GRADE2, GRADE3, GRADE4, GRADE5, OTHER}
+    enum WA_TrackType {UNSET, OTHER, GRADE1, GRADE2, GRADE3, GRADE4, GRADE5}
     static final WA_TrackType[] WA_TrackType_values = WA_TrackType.values();
 
     public static int WA_NETWORK_BIT_SHIFT = WA_TRACK_TYPE_BIT_SHIFT + WA_TRACK_TYPE_BIT_LENGTH;
-    public static int WA_NETWORK_BIT_LENGTH = 3;
+    public static int WA_NETWORK_BIT_LENGTH = 4;
     static final int WA_NETWORK_MASK =  ((1<<WA_NETWORK_BIT_LENGTH)-1);
-    enum WA_Network {UNSET, LCN, RCN, ICN, HCW, NCN, OTHER}
+    enum WA_Network {UNSET, OTHER, LCN, RCN, ICN, OCN, NCN}
     static final WA_Network[] WA_Network_values = WA_Network.values();
 
-    public static int WA_ONEWAY_BIT_SHIFT = WA_NETWORK_BIT_SHIFT + WA_NETWORK_BIT_LENGTH;
+    public static int WA_HKNETWORK_BIT_SHIFT = WA_NETWORK_BIT_SHIFT + WA_NETWORK_BIT_LENGTH;
+    public static int WA_HKNETWORK_BIT_LENGTH = 4;
+    static final int WA_HKNETWORK_MASK =  ((1<<WA_HKNETWORK_BIT_LENGTH)-1);
+    enum WA_HKNetwork {UNSET, OTHER, LWN, RWN, IWN, OWN, NWN}
+    static final WA_HKNetwork[] WA_HKNetwork_values = WA_HKNetwork.values();
+
+    public static int WA_INCLINE_DIR_BIT_SHIFT = WA_HKNETWORK_BIT_SHIFT + WA_HKNETWORK_BIT_LENGTH;
+    public static int WA_INCLINE_DIR_BIT_LENGTH = 3;
+    static final int WA_INCLINE_DIR_MASK =  ((1<<WA_INCLINE_DIR_BIT_LENGTH)-1);
+    enum WA_INCLINE_DIR {UNSET, OTHER, UP, DOWN}
+    static final WA_INCLINE_DIR[] WA_INCLINE_DIR_values = WA_INCLINE_DIR.values();
+
+    public static int WA_ONEWAY_BIT_SHIFT = 60;
     public static int WA_ONEWAY_BIT_LENGTH = 2;
     static final int WA_ONEWAY_MASK =  ((1<<WA_ONEWAY_BIT_LENGTH)-1);
-    enum WA_Oneway {UNSET, OW_BIC, OTHER}
+    enum WA_Oneway {UNSET, OTHER, OW_BIC}
     static final WA_Oneway[] WA_Oneway_values = WA_Oneway.values();
 
 
@@ -205,9 +217,26 @@ public class WayAttributesManager {
                         case "lcn": waValue |= (long) WA_Network.LCN.ordinal() << WA_NETWORK_BIT_SHIFT; break;
                         case "rcn": waValue |= (long) WA_Network.RCN.ordinal() << WA_NETWORK_BIT_SHIFT; break;
                         case "icn": waValue |= (long) WA_Network.ICN.ordinal() << WA_NETWORK_BIT_SHIFT; break;
-                        case "hcw": waValue |= (long) WA_Network.HCW.ordinal() << WA_NETWORK_BIT_SHIFT; break;
+                        case "ocn": waValue |= (long) WA_Network.OCN.ordinal() << WA_NETWORK_BIT_SHIFT; break;
                         case "ncn": waValue |= (long) WA_Network.NCN.ordinal() << WA_NETWORK_BIT_SHIFT; break;
                         default:    waValue |= (long) WA_Network.OTHER.ordinal() << WA_NETWORK_BIT_SHIFT; break;
+                    }
+                    break;
+                case "hknetwork":
+                    switch (tag.value) {
+                        case "lwn": waValue |= (long) WA_HKNetwork.LWN.ordinal() << WA_HKNETWORK_BIT_SHIFT; break;
+                        case "rwn": waValue |= (long) WA_HKNetwork.RWN.ordinal() << WA_HKNETWORK_BIT_SHIFT; break;
+                        case "iwn": waValue |= (long) WA_HKNetwork.IWN.ordinal() << WA_HKNETWORK_BIT_SHIFT; break;
+                        case "own": waValue |= (long) WA_HKNetwork.OWN.ordinal() << WA_HKNETWORK_BIT_SHIFT; break;
+                        case "nwn": waValue |= (long) WA_HKNetwork.NWN.ordinal() << WA_HKNETWORK_BIT_SHIFT; break;
+                        default:    waValue |= (long) WA_HKNetwork.OTHER.ordinal() << WA_HKNETWORK_BIT_SHIFT; break;
+                    }
+                    break;
+                case "incline_dir":
+                    switch (tag.value) {
+                        case "up": waValue |= (long) WA_INCLINE_DIR.UP.ordinal() << WA_INCLINE_DIR_BIT_SHIFT; break;
+                        case "down": waValue |= (long) WA_INCLINE_DIR.DOWN.ordinal() << WA_INCLINE_DIR_BIT_SHIFT; break;
+                        default:    waValue |= (long) WA_INCLINE_DIR.OTHER.ordinal() << WA_INCLINE_DIR_BIT_SHIFT; break;
                     }
                     break;
 
@@ -241,25 +270,30 @@ public class WayAttributesManager {
         if (wa == null){
             wa = new WayAttributs();
 
-            wa.highway = WA_Highway_values[(int)((waValue>>WA_HIGHWAY_BIT_SHIFT) & WA_HIGHWAY_MASK)].name().toLowerCase();
+            wa.highway = WA_Highway_values[(int)((waValue>>>WA_HIGHWAY_BIT_SHIFT) & WA_HIGHWAY_MASK)].name().toLowerCase();
             if (wa.highway.equals("unset")) wa.highway = null;
-            wa.bicycle = WA_Bicycle_values[(int)((waValue>>WA_BICYCLE_BIT_SHIFT) & WA_BICYCLE_MASK)].name().toLowerCase();
+            wa.bicycle = WA_Bicycle_values[(int)((waValue>>>WA_BICYCLE_BIT_SHIFT) & WA_BICYCLE_MASK)].name().toLowerCase();
             if (wa.bicycle.equals("unset")) wa.bicycle = null;
-            wa.access = WA_Access_values[(int)((waValue>>WA_ACCESS_BIT_SHIFT) & WA_ACCESS_MASK)].name().toLowerCase();
+            wa.access = WA_Access_values[(int)((waValue>>>WA_ACCESS_BIT_SHIFT) & WA_ACCESS_MASK)].name().toLowerCase();
             if (wa.access.equals("unset")) wa.access = null;
-            wa.cycleway = WA_Cycleway_values[(int)((waValue>>WA_CYCLEWAY_BIT_SHIFT) & WA_CYCLEWAY_MASK)].name().toLowerCase();
+            wa.cycleway = WA_Cycleway_values[(int)((waValue>>>WA_CYCLEWAY_BIT_SHIFT) & WA_CYCLEWAY_MASK)].name().toLowerCase();
             if (wa.cycleway.equals("unset")) wa.cycleway = null;
-            wa.surface = WA_Surface_values[(int)((waValue>>WA_SURFACE_BIT_SHIFT) & WA_SURFACE_MASK)].name().toLowerCase();
+            wa.surface = WA_Surface_values[(int)((waValue>>>WA_SURFACE_BIT_SHIFT) & WA_SURFACE_MASK)].name().toLowerCase();
             if (wa.surface.equals("unset")) wa.surface = null;
-            wa.mtbScale = WA_MtbScale_values[(int)((waValue>>WA_MTB_SCALE_BIT_SHIFT) & WA_MTB_SCALE_MASK)].name().toLowerCase();
+            wa.mtbScale = WA_MtbScale_values[(int)((waValue>>>WA_MTB_SCALE_BIT_SHIFT) & WA_MTB_SCALE_MASK)].name().toLowerCase();
             if (wa.mtbScale.equals("unset")) wa.mtbScale = null;
-            wa.mtbScaleUp = WA_MtbScaleUp_values[(int)((waValue>>WA_MTB_SCALE_UP_BIT_SHIFT) & WA_MTB_SCALE_UP_MASK)].name().toLowerCase();
+            wa.mtbScaleUp = WA_MtbScaleUp_values[(int)((waValue>>>WA_MTB_SCALE_UP_BIT_SHIFT) & WA_MTB_SCALE_UP_MASK)].name().toLowerCase();
             if (wa.mtbScaleUp.equals("unset")) wa.mtbScaleUp = null;
-            wa.trackType = WA_TrackType_values[(int)((waValue>>WA_TRACK_TYPE_BIT_SHIFT) & WA_TRACK_TYPE_MASK)].name().toLowerCase();
+            wa.trackType = WA_TrackType_values[(int)((waValue>>>WA_TRACK_TYPE_BIT_SHIFT) & WA_TRACK_TYPE_MASK)].name().toLowerCase();
             if (wa.trackType.equals("unset")) wa.trackType = null;
-            wa.network = WA_Network_values[(int)((waValue>>WA_NETWORK_BIT_SHIFT) & WA_NETWORK_MASK)].name().toLowerCase();
+            wa.network = WA_Network_values[(int)((waValue>>>WA_NETWORK_BIT_SHIFT) & WA_NETWORK_MASK)].name().toLowerCase();
             if (wa.network.equals("unset")) wa.network = null;
-            wa.onewayBic = ((int)(waValue>>WA_ONEWAY_BIT_SHIFT) & WA_ONEWAY_MASK) == WA_Oneway.OW_BIC.ordinal();
+            wa.hknetwork = WA_HKNetwork_values[(int)((waValue>>>WA_HKNETWORK_BIT_SHIFT) & WA_HKNETWORK_MASK)].name().toLowerCase();
+            if (wa.hknetwork.equals("unset")) wa.hknetwork = null;
+            wa.incline_dir = WA_INCLINE_DIR_values[(int)((waValue>>>WA_INCLINE_DIR_BIT_SHIFT) & WA_INCLINE_DIR_MASK)].name().toLowerCase();
+            if (wa.incline_dir.equals("unset")) wa.incline_dir = null;
+            wa.onewayBic = ((int) ((waValue>>>WA_ONEWAY_BIT_SHIFT) & WA_ONEWAY_MASK)) == WA_Oneway.OW_BIC.ordinal();
+
             wa.waValue = waValue;
         }
         return wa;

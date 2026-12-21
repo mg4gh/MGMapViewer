@@ -5,8 +5,6 @@ import androidx.annotation.NonNull;
 import org.mapsforge.core.model.Tag;
 import org.mapsforge.map.datastore.Way;
 
-import java.util.Objects;
-
 public class WayAttributs {
 
     public String highway = null;
@@ -19,6 +17,8 @@ public class WayAttributs {
 
     public String trackType = null;
     public String network = null;
+    public String hknetwork = null;
+    public String incline_dir = null;
     public boolean onewayBic;
 
     private Object derivedData; // profile specific, will be reset on profile change
@@ -35,7 +35,6 @@ public class WayAttributs {
         for (Tag tag : way.tags) {
             switch (tag.key) {
                 case "highway":
-//                    accessible = true;
                     highway = tag.value;
                     break;
                 case "surface":
@@ -43,6 +42,9 @@ public class WayAttributs {
                     break;
                 case "tracktype":
                     trackType = tag.value;
+                    break;
+                case "hknetwork":
+                    hknetwork = tag.value;
                     break;
                 case "network":
                     network = tag.value;
@@ -70,6 +72,9 @@ public class WayAttributs {
                 case "oneway:bicycle":
                     oneway_bic = tag.value;
                     break;
+                case "incline_dir":
+                    incline_dir = tag.value;
+                    break;
             }
         }
         this.onewayBic = ( "yes".equals(oneway) && !"ow_bic_no".equals(oneway_bic));
@@ -94,9 +99,10 @@ public class WayAttributs {
     }
 
 
+    @SuppressWarnings("unused")
     public String toDetailedString() {
         return "WayAttributs{" +
-                "hash='" + Integer.toHexString(hashCode()) + "\n"+
+                "hash='" + String.format("%016x", waValue) + "'\n"+
                 ", highway='" + highway + '\'' +
                 ", bicycle='" + bicycle + '\'' +
                 ", access='" + access + '\'' +
@@ -105,33 +111,36 @@ public class WayAttributs {
                 ", mtbScale='" + mtbScale + '\'' +
                 ", mtbScaleUp='" + mtbScaleUp + '\'' +
                 ", trackType='" + trackType + '\'' +
+                ", hknetwork='" + hknetwork + '\'' +
                 ", network='" + network + '\'' +
                 ", onewayBic=" + onewayBic +
+                ", incline_dir=" + incline_dir +
                 ", derivedData=" + derivedData +
                 '}';
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
 
-        WayAttributs that = (WayAttributs) o;
-        return onewayBic == that.onewayBic && Objects.equals(highway, that.highway) && Objects.equals(bicycle, that.bicycle) && Objects.equals(access, that.access) && Objects.equals(cycleway, that.cycleway) && Objects.equals(surface, that.surface) && Objects.equals(mtbScale, that.mtbScale) && Objects.equals(mtbScaleUp, that.mtbScaleUp) && Objects.equals(trackType, that.trackType) && Objects.equals(network, that.network);
-    }
-
-    @Override
-    public int hashCode() {
-        int result = Objects.hashCode(highway);
-        result = 31 * result + Objects.hashCode(bicycle);
-        result = 31 * result + Objects.hashCode(access);
-        result = 31 * result + Objects.hashCode(cycleway);
-        result = 31 * result + Objects.hashCode(surface);
-        result = 31 * result + Objects.hashCode(mtbScale);
-        result = 31 * result + Objects.hashCode(mtbScaleUp);
-        result = 31 * result + Objects.hashCode(trackType);
-        result = 31 * result + Objects.hashCode(network);
-        result = 31 * result + Boolean.hashCode(onewayBic);
-        result = 31 * result + Objects.hashCode(derivedData);
-        return result;
-    }
+//    @Override
+//    public boolean equals(Object o) {
+//        if (o == null || getClass() != o.getClass()) return false;
+//
+//        WayAttributs that = (WayAttributs) o;
+//        return onewayBic == that.onewayBic && Objects.equals(highway, that.highway) && Objects.equals(bicycle, that.bicycle) && Objects.equals(access, that.access) && Objects.equals(cycleway, that.cycleway) && Objects.equals(surface, that.surface) && Objects.equals(mtbScale, that.mtbScale) && Objects.equals(mtbScaleUp, that.mtbScaleUp) && Objects.equals(trackType, that.trackType) && Objects.equals(network, that.network);
+//    }
+//
+//    @Override
+//    public int hashCode() {
+//        int result = Objects.hashCode(highway);
+//        result = 31 * result + Objects.hashCode(bicycle);
+//        result = 31 * result + Objects.hashCode(access);
+//        result = 31 * result + Objects.hashCode(cycleway);
+//        result = 31 * result + Objects.hashCode(surface);
+//        result = 31 * result + Objects.hashCode(mtbScale);
+//        result = 31 * result + Objects.hashCode(mtbScaleUp);
+//        result = 31 * result + Objects.hashCode(trackType);
+//        result = 31 * result + Objects.hashCode(network);
+//        result = 31 * result + Boolean.hashCode(onewayBic);
+//        result = 31 * result + Objects.hashCode(derivedData);
+//        return result;
+//    }
 }
