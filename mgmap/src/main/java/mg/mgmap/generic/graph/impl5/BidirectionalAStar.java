@@ -30,15 +30,20 @@ import mg.mgmap.generic.model.PointModelUtil;
 import mg.mgmap.generic.util.basic.MGLog;
 
 /**
- * Implementation of the Dijkstra algorithm.
+ * Implementation of the BidirectionalAStar which is an extension of the plain AStar algorithm. This splits a large
+ * AStar search in two smaller AStar searches, which bottom line reduces the effort significant.
+ * AStar itself is an extension of the Dijkstra algorithm that use a heuristic function to evolve in a directed way.
  */
 public class BidirectionalAStar extends DGraphAlgorithm {
 
     private static final MGLog mgLog = new MGLog(MethodHandles.lookup().lookupClass().getName());
 
+    /** queue of nodeRefs sorted by heuristicCosts (=cost+heuristic), which forms the core of Dijkstra algorithm - relax always the first nodeRef; remove it after relaxing */
     private TreeSet<DNodeRef> prioQueue = null;
+    /** given input with performAlgo call */
     protected DApproach sourceApproachModel = null;
     protected DNode source = null;
+    /** given input with performAlgo call */
     protected DApproach targetApproachModel = null;
     protected DNode target = null;
 
@@ -47,7 +52,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     double bestReverseHeuristicValue = Double.MAX_VALUE;
     DNode bestReverseHeuristicNode = new DNode();
 
-    AlgorithmStatistics statistics = null; // is initialized from factory
+    AlgorithmStatistics statistics = null; // is initialised from factory
     DNode matchNode = null;
     double matchCost = Double.MAX_VALUE;
 
@@ -57,6 +62,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         super(graph, routingProfile);
     }
 
+    /** Create start entries in prioQueue for a given approach. This avoids the need to connect the approach to the graph. The usage of the bidirectional search helps to avoid the need to temporarily add the approach to the graph. */
     void createStartEntries(DApproach am, boolean reverse){
         DGraphTile dGraphTile = graph.dGraphTileFactory.getDGraphTile(am.tileIdx);
         short wayAttributesIdx = dGraphTile.getNbWayAttributesIdx(am.neighbour1to2);
@@ -68,6 +74,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         createStartEntry(dGraphTile, am, am.node2Idx, am.neighbour1to2, wayAttributes, is12PrimaryDirection, reverse);
     }
 
+    /** Create a start entry in the prioQueue for a given end of an approach. */
     void createStartEntry(DGraphTile dGraphTile, DApproach am, int nodeIdx, int neighbourIdx, WayAttributs wayAttributes, boolean is12PrimaryDirection, boolean reverse){ // neighbourIdx points to nodeIdx
         DNode node = new DNode();
         dGraphTile.getNodeData(node, nodeIdx);
@@ -75,7 +82,8 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         double verDistance = PointModelUtil.verticalDistance(am.approachNode, node);
         verDistance = reverse?-verDistance:verDistance;
         double cost = routingProfile.getCost(wayAttributes, (float)distance, (float)verDistance, is12PrimaryDirection);
-        double heuristic = - 0.999 * cost; // don't use real heuristic here - rather make sure that start entries are settled right at the beginning - this is necessary for optimised settle of whole segments
+        double heuristic = heuristic(reverse,node); // can use normal heuristic, segment relaxing is not used for source and target tile.
+//        double heuristic = - 0.999 * cost; // don't use real heuristic here - rather make sure that start entries are settled right at the beginning - this is necessary for optimised settle of whole segments
         int directedNeighbourIdx = reverse?dGraphTile.getNbReverseIdx(neighbourIdx):neighbourIdx;
         int neighbourRefIdx = DGraphTile.findFreeERefIdx();
         DNodeRef ref = DGraphTile.eRefs[neighbourRefIdx].init(am.tileIdx, directedNeighbourIdx, reverse, cost, heuristic);
@@ -85,7 +93,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     }
 
 
-
+    /** Execute the real routing algorithm for given sourceApproachModel and targetApproachModel. Currently, a BidirectionalAStar instance is only on time used to execute performAlgo. */
     public MultiPointModel performAlgo(DApproach sourceApproachModel, DApproach targetApproachModel, double costLimit, AtomicInteger refreshRequired, ArrayList<PointModel> relaxedList){
         prioQueue = new TreeSet<>();
         if (relaxedList != null) relaxedList.clear();
@@ -101,6 +109,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         this.targetApproachModel = targetApproachModel;
         target = targetApproachModel.approachNode;
 
+        // create start entries for given approaches to initialise the prioQueue
         createStartEntries(sourceApproachModel, false);
         createStartEntries(targetApproachModel, true);
 
@@ -110,7 +119,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         DNode neighbourNode = new DNode();
         boolean prioQueueRefNotFirstReported = false;
 
-        while (true){
+        while (true){ // loop until one of the exit criteria matches
             if (ref.getHeuristicCost() > costLimit/2){ // if costLimit reached
                 mgLog.i("exit performAlgo rc=5 cost limit reached: ref.getHeuristicCost()="+ref.getHeuristicCost()+" costLimit/2="+(costLimit/2));
                 rc = 5;
@@ -123,7 +132,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             graphTile.getNodeData(node, nodeIdx); // node to be relaxed
 
             if (graphTile.isNdSettled(nodeIdx, !ref.isReverse())){ // reverseRef is settled -> match found
-                mgLog.w("exit performAlgo rc=0 refNode="+node+" matchNode="+matchNode);
+                mgLog.i("exit performAlgo rc=0 refNode="+node+" matchNode="+matchNode);
                 rc = 0;
                 break;
             }
@@ -150,17 +159,17 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                 byte border;
                 int directedNeighbourIdx = -1;
                 int aNeighbourIdx = neighbourIdx;
-                while ( true ){ // try to handle whole segment, not just single neighbour
+                while ( true ){ // try to handle whole segment (with potentially multiple intermediate (two neighbour) nodes, not just single neighbour
                     neighbourNodeIdx = graphTile.getNbNeighbourNodeIdx(aNeighbourIdx);
                     border = graphTile.getNbBorder(aNeighbourIdx);
                     neighbourGraphTile = (border==0)?graphTile:graphTile.neighbourTiles[border];
                     assert (neighbourGraphTile != null):"neighbourGraphTile is null - "+graphTile+" border="+border;
-                    if (neighbourGraphTile.isNdSettledOrOneNb(neighbourNodeIdx, ref.isReverse())) { cont = true; break;} // neighbourNode in own direction is already settled? Or dead end?
+                    if (neighbourGraphTile.isNdSettledOrOneNb(neighbourNodeIdx, ref.isReverse())) { cont = true; break;} // neighbourNode in own direction is already settled? Or dead end? -> abort this path
 
                     directedNeighbourIdx = ref.isReverse()?graphTile.getNbReverseIdx(aNeighbourIdx):aNeighbourIdx;
 
                     float costToNeighbour = graphTile.getNbCost(directedNeighbourIdx);
-                    if (costToNeighbour < 0){
+                    if (costToNeighbour < 0){ // cost not yet calculated, so do it now
                         short wayAttributesIdx = graphTile.getNbWayAttributesIdx(directedNeighbourIdx);
                         WayAttributs wayAttributs = (wayAttributesIdx==-1)?null:graphTile.wayAttributesList.get(wayAttributesIdx);
                         float distance = graphTile.getNbDistance(directedNeighbourIdx);
