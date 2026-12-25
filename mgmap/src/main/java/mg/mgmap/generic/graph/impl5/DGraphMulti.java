@@ -80,23 +80,23 @@ public class DGraphMulti implements Graph {
 
 
         // return true, if graph changed
-    boolean preNodeRelax(DNode node, byte border){
+    boolean preNodeRelax(int tileIdx, byte border){
         boolean changed = false;
         if (border != 0){ // add lazy expansion of GGraphMulti
-            changed |= loadDGraphTileNeighbour(node, border, Border.BORDER_NODE_WEST);
-            changed |= loadDGraphTileNeighbour(node, border, Border.BORDER_NODE_NORTH);
-            changed |= loadDGraphTileNeighbour(node, border, Border.BORDER_NODE_EAST);
-            changed |= loadDGraphTileNeighbour(node, border, Border.BORDER_NODE_SOUTH);
+            changed |= loadDGraphTileNeighbour(tileIdx, border, Border.BORDER_NODE_WEST);
+            changed |= loadDGraphTileNeighbour(tileIdx, border, Border.BORDER_NODE_NORTH);
+            changed |= loadDGraphTileNeighbour(tileIdx, border, Border.BORDER_NODE_EAST);
+            changed |= loadDGraphTileNeighbour(tileIdx, border, Border.BORDER_NODE_SOUTH);
         }
         return changed;
     }
 
     // Returns true, if graph is extended
-    private boolean loadDGraphTileNeighbour(DNode node, byte nodeBorder, byte border){
+    private boolean loadDGraphTileNeighbour(int tileIdx, byte nodeBorder, byte border){
         boolean bRes = false;
         if ( (nodeBorder & border) != 0 ) { // OK, this border is relevant for given node
-            int tileX = DGraphTileFactory.getTileX(node.tileIdx);
-            int tileY = DGraphTileFactory.getTileY(node.tileIdx);
+            int tileX = DGraphTileFactory.getTileX(tileIdx);
+            int tileY = DGraphTileFactory.getTileY(tileIdx);
             int tileXn = tileX + Border.deltaX(border);
             int tileYn = tileY + Border.deltaY(border);
             DGraphTile dGraphTileNeighbour = dGraphTileFactory.getDGraphTile(tileXn, tileYn, false);

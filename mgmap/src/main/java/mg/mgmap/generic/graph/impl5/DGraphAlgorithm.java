@@ -93,8 +93,8 @@ public abstract class DGraphAlgorithm implements GraphAlgorithm {
         this.routeIntermediatesObservable = routeIntermediatesObservable;
     }
 
-    protected boolean preNodeRelax(DNode node, byte border){
-        if ( graph.preNodeRelax(node, border)){
+    protected boolean preNodeRelax(int tileIdx, byte border){
+        if ( graph.preNodeRelax(tileIdx, border)){
             if (MemoryUtil.checkLowMemory(Config.LOW_MEMORY_THRESHOLD)){
                 mgLog.w("abort routing due low memory");
                 return true;

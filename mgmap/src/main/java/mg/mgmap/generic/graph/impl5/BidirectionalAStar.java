@@ -16,7 +16,6 @@ package mg.mgmap.generic.graph.impl5;
 
 import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
-import java.util.Locale;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -48,12 +47,15 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     protected DNode target = null;
 
     double bestHeuristicValue = Double.MAX_VALUE;
-    DNode bestHeuristicNode = new DNode();
+    int bestHeuristicTileIdx = 0;
+    int bestHeuristicNodeIdx = -1;
     double bestReverseHeuristicValue = Double.MAX_VALUE;
-    DNode bestReverseHeuristicNode = new DNode();
+    int bestReverseHeuristicTileIdx = 0;
+    int bestReverseHeuristicNodeIdx = -1;
 
     AlgorithmStatistics statistics = null; // is initialised from factory
-    DNode matchNode = null;
+    int matchTileIdx = 0;
+    int matchNodeIdx = -1;
     double matchCost = Double.MAX_VALUE;
 
     int rc = 0;
@@ -101,7 +103,6 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             nodeRef.setInvalid();
         }
 
-        matchNode = new DNode();
 
         long tStart = System.currentTimeMillis();
         this.sourceApproachModel = sourceApproachModel;
@@ -113,11 +114,10 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         createStartEntries(sourceApproachModel, false);
         createStartEntries(targetApproachModel, true);
 
-        DNodeRef ref = prioQueue.first();
-
-        DNode node = new DNode();
-        DNode neighbourNode = new DNode();
+        DNode neighbourNode = new DNode(); // Preallocate object - don't do this in the loop
         boolean prioQueueRefNotFirstReported = false;
+
+        DNodeRef ref = prioQueue.first();
 
         while (true){ // loop until one of the exit criteria matches
             if (ref.getHeuristicCost() > costLimit/2){ // if costLimit reached
@@ -128,11 +128,10 @@ public class BidirectionalAStar extends DGraphAlgorithm {
 
             DGraphTile graphTile = graph.dGraphTileFactory.getDGraphTile(ref.tileIdx);
             int refNeighbourIdx = ref.isReverse()?graphTile.getNbReverseIdx(ref.neighbourIdx):ref.neighbourIdx;
-            int nodeIdx = graphTile.getNbNeighbourNodeIdx( refNeighbourIdx );
-            graphTile.getNodeData(node, nodeIdx); // node to be relaxed
+            int nodeIdx = graphTile.getNbNeighbourNodeIdx( refNeighbourIdx );  // node to be relaxed
 
             if (graphTile.isNdSettled(nodeIdx, !ref.isReverse())){ // reverseRef is settled -> match found
-                mgLog.i("exit performAlgo rc=0 refNode="+node+" matchNode="+matchNode);
+                mgLog.i("exit performAlgo rc=0 matchTileIdx="+matchTileIdx+" matchNodeIdx="+matchNodeIdx);
                 rc = 0;
                 break;
             }
@@ -144,7 +143,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             }
 
             byte nodeBorder = graphTile.getNdBorder(nodeIdx);
-            if (preNodeRelax(node, nodeBorder)) { // add lazy expansion of GGraphMulti
+            if (preNodeRelax(graphTile.tileIdx, nodeBorder)) { // add lazy expansion of GGraphMulti
                 mgLog.i("exit performAlgo rc=4 low memory");
                 rc = 4;
                 break;
@@ -206,7 +205,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     DNodeRef dNodeRef = DGraphTile.eRefs[neighbourRefIdx];
                     //  in case of border transit replace directedNeighbourIdx with the corresponding idx in neighbour tile (needed to find path back)
                     if (border != 0){
-                        int neighbourIdxInNeighbourTile = neighbourGraphTile.findNeighbourIdx(neighbourNodeIdx, Border.oppositeBorder(border), node);
+                        int neighbourIdxInNeighbourTile = neighbourGraphTile.findNeighbourIdx(neighbourNodeIdx, Border.oppositeBorder(border), nodeIdx);
                         directedNeighbourIdx = ref.isReverse()?neighbourIdxInNeighbourTile:neighbourGraphTile.getNbReverseIdx(neighbourIdxInNeighbourTile);
                         assert (directedNeighbourIdx >= 0);
                     }
@@ -222,7 +221,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     }
 
                     if (dNodeRef.getHeuristicCost() <= ref.getHeuristicCost()) {
-                        mgLog.e("node="+node+ " neighbourNode="+neighbourNode);
+                        mgLog.e("tileIdx="+ref.tileIdx+ " nodeIdx="+nodeIdx+ " neighbourNode="+neighbourNode);
                         mgLog.e("Inconsistency detected -- dNodeRef.getHeuristicCost="+dNodeRef.getHeuristicCost()+"  ref.getHeuristicCost="+ref.getHeuristicCost());
                     }
                     checkMatchCost(neighbourGraphTile, neighbourNodeIdx);
@@ -235,13 +234,15 @@ public class BidirectionalAStar extends DGraphAlgorithm {
 
             if (ref.isReverse()){
                 if ((ref.tileIdx != target.tileIdx) && (ref.getHeuristic() < bestReverseHeuristicValue)){
-                    bestReverseHeuristicNode.init(node);
+                    bestReverseHeuristicTileIdx = ref.tileIdx;
+                    bestReverseHeuristicNodeIdx = nodeIdx;
                     bestReverseHeuristicValue = ref.getHeuristic();
 //                    mgLog.d(String.format(Locale.ENGLISH, "bestReverseHeuristicValue=%.4f %s",bestReverseHeuristicValue, bestReverseHeuristicNode));
                 }
             } else {
                 if ((ref.tileIdx != source.tileIdx) && (ref.getHeuristic() < bestHeuristicValue)){
-                    bestHeuristicNode.init(node);
+                    bestHeuristicTileIdx = ref.tileIdx;
+                    bestHeuristicNodeIdx = nodeIdx;
                     bestHeuristicValue = ref.getHeuristic();
 //                    mgLog.d(String.format(Locale.ENGLISH, "bestHeuristicValue=%.4f %s",bestHeuristicValue, bestHeuristicNode));
                 }
@@ -278,9 +279,9 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         statistics.prioQueueSize = prioQueue.size();
 
         MultiPointModelImpl resultPath = new MultiPointModelImpl();
-        if (matchNode.tileIdx != 0){
-            resultPath = getPath(matchNode, false, sourceApproachModel, true);
-            for (PointModel pm : getPath(matchNode, true, targetApproachModel, true)){
+        if (matchTileIdx != 0){
+            resultPath = getPath(matchTileIdx, matchNodeIdx, false, sourceApproachModel, true);
+            for (PointModel pm : getPath(matchTileIdx, matchNodeIdx, true, targetApproachModel, true)){
                 resultPath.addPoint(pm);
             }
         }
@@ -325,12 +326,12 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     }
 
     @SuppressWarnings({"ConstantValue"})
-    public MultiPointModelImpl getPath(DNode baseNode, boolean reverse, DApproach approachModel, boolean calcDuration){
+    public MultiPointModelImpl getPath(int baseTileIdx, int baseNodeIdx, boolean reverse, DApproach approachModel, boolean calcDuration){
         MultiPointModelImpl path = new MultiPointModelImpl();
 
-        if ((baseNode != null) && (baseNode.nodeIdx != -1)){
-            DGraphTile baseGraphTile = graph.dGraphTileFactory.getDGraphTile(baseNode.tileIdx);
-            DNode node = baseGraphTile.getNode(baseNode.nodeIdx);
+        if ((baseTileIdx != 0) && (baseNodeIdx != -1)){
+            DGraphTile baseGraphTile = graph.dGraphTileFactory.getDGraphTile(baseTileIdx);
+            DNode node = baseGraphTile.getNode(baseNodeIdx);
 
             DGraphTile graphTile;
             int neighbourIdx;
@@ -396,15 +397,14 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     public ArrayList<MultiPointModel> getBestPath(){
         ArrayList<MultiPointModel> paths = new ArrayList<>();
         if (source != null){ // performAlgo is in progress - after leaving the path data are reset due to put to persistent cache
-            paths.add(getPath(bestHeuristicNode, false, sourceApproachModel, false));
-            paths.add(getPath(bestReverseHeuristicNode, true, targetApproachModel, false));
-            mgLog.d(String.format(Locale.ENGLISH, "best heuristic remaining distance: %.1f", PointModelUtil.distance(bestHeuristicNode, bestReverseHeuristicNode)));
+            paths.add(getPath(bestHeuristicTileIdx, bestHeuristicNodeIdx, false, sourceApproachModel, false));
+            paths.add(getPath(bestReverseHeuristicTileIdx, bestReverseHeuristicNodeIdx, true, targetApproachModel, false));
         }
         return paths;
     }
 
     public String getResult(){
-        String res = "\n"+((matchNode.tileIdx == 0)?"no path found":"target path found") +"  tiles="+graph.getTileCount();
+        String res = "\n"+((matchTileIdx == 0)?"no path found":"target path found") +"  tiles="+graph.getTileCount();
         res += graph.dGraphTileFactory.renewStatistics().toString();
         return res;
     }
@@ -417,10 +417,10 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         if ((fwRef != -1) && (rvRef != -1)){
             double nodeMatchCost = DGraphTile.eRefs[fwRef].getCost() + DGraphTile.eRefs[rvRef].getCost();
             if (nodeMatchCost < matchCost){
-                matchNode.tileIdx = dGraphTile.tileIdx;
-                matchNode.nodeIdx = nodeIdx;
+                matchTileIdx = dGraphTile.tileIdx;
+                matchNodeIdx = nodeIdx;
                 matchCost = nodeMatchCost;
-                mgLog.d("matchNode="+matchNode.tileIdx+","+matchNode.nodeIdx+" matchCost="+nodeMatchCost);
+                mgLog.d("matchTileIdx="+matchTileIdx+" matchNodeIdx="+matchNodeIdx+" matchCost="+nodeMatchCost);
             }
         }
     }

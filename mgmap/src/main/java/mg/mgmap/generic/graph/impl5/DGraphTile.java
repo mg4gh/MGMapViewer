@@ -650,12 +650,11 @@ public class DGraphTile implements Graph {
         throw new UnsupportedOperationException();
     }
 
-    int findNeighbourIdx(int nodeIdx, byte border, DNode neighbourNode) {
+    int findNeighbourIdx(int nodeIdx, byte border, int neighbourNodeIdx) {
         int neighbourIdx = getNdNeighbourIdx(nodeIdx);
         while (neighbourIdx != -1) {
             if (getNbBorder(neighbourIdx) == border) {
-                int neighbourNodeIdx = getNbNeighbourNodeIdx(neighbourIdx);
-                if ((neighbourTiles[border].getNdLat(neighbourNodeIdx) == neighbourNode.getLat()) && (neighbourTiles[border].getNdLon(neighbourNodeIdx) == neighbourNode.getLon())) {
+                if (getNbNeighbourNodeIdx(neighbourIdx) == neighbourNodeIdx){
                     return neighbourIdx;
                 }
             }
