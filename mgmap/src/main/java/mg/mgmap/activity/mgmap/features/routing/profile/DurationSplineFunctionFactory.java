@@ -8,27 +8,24 @@ import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.CubicSpline;
 public class DurationSplineFunctionFactory {
     static DurationSplineFunctionFactory durationSplineFunctionFactory = new DurationSplineFunctionFactory();
 
-    private static class Id {
-        private final short[] ids;
-        Id(short[] ids){
-            this.ids = ids;
-        }
+    private record Id(short[] ids) {
         @Override
-        public int hashCode() {
-            return Arrays.hashCode(ids);
-        }
+            public int hashCode() {
+                return Arrays.hashCode(ids);
+            }
+
         @Override
-        public boolean equals(Object obj) {
-            if (this == obj) {
-                return true;
+            public boolean equals(Object obj) {
+                if (this == obj) {
+                    return true;
+                }
+                if (obj == null || getClass() != obj.getClass()) {
+                    return false;
+                }
+                Id other = (Id) obj;
+                return Arrays.equals(ids, other.ids);
             }
-            if (obj == null || getClass() != obj.getClass()) {
-                return false;
-            }
-            Id other = (Id) obj;
-            return Arrays.equals(ids, other.ids);
         }
-    }
     private final HashMap<Id, CubicSpline> map = new HashMap<>();
 
     public static DurationSplineFunctionFactory getInst(){
@@ -44,8 +41,6 @@ public class DurationSplineFunctionFactory {
             float[] slopes ;
             float[] durations;
             if (bicType > 0) {
-//                slopes = new float[]{-0.4f, -0.2f, -0.05f, 0f, 0.05f, 0.10f, 0.24f,0.6f};
-//                durations = new float[slopes.length];
                 float watt;
                 float watt0;
                 float ACw;
@@ -63,17 +58,13 @@ public class DurationSplineFunctionFactory {
                     watt = 90f + 35f*klevel;
                     ACw = 0.4f + surfaceLevel * 0.05f ;
                     highdowndoffset = 0.075f;
-//                fd = (float)Math.exp(-(slevel-2)*Math.log(Math.sqrt(2.0f)))/1.6f;
-//                    fd = 1.104f - slevel/4.53f;
                     fd = 1.1f - slevel/4.55f;
                     if (surfaceLevel <= 3){
                         Cr = 0.004f + 0.001f*surfaceLevel;
                     } else {
                         Cr = 0.015f + 0.015f*fd  + 0.01f*(surfaceLevel - 4);
                     }
-//                    Cr = 0.004f + 0.002f*surfaceLevel;
                     fr = 1.1f - fd * (0.5f+surfaceLevel/20.0f);
-//                    fr = 0.715f+0.045f*slevel-0.08375f*surfaceLevel+0.02375f*slevel*surfaceLevel;
                     f1u = 1.0f + 0.5f*surfaceLevel*surfaceLevel/16.0f;
                     f2u = 1.2f + 1.4f*surfaceLevel*surfaceLevel/16.0f;
                     fdown =  fd*(3.5f+surfaceLevel*0.6f);

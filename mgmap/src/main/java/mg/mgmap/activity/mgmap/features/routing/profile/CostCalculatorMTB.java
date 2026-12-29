@@ -39,43 +39,23 @@ public class CostCalculatorMTB implements CostCalculator {
             surfaceCat = 4;
         } else {
             if (wayTagEval.mtbScaleUp != null) {
-                switch (wayTagEval.mtbScaleUp) {
-                    case "mtbu_0":
-                        mtbUp = 0;
-                        break;
-                    case "mtbu_1":
-                        mtbUp = 1;
-                        break;
-                    case "mtbu_2":
-                        mtbUp = 2;
-                        break;
-                    case "mtbu_3":
-                        mtbUp = 3;
-                        break;
-                    case "mtbu_4":
-                        mtbUp = 4;
-                        break;
-                    default:
-                        mtbUp = 5;
-                }
+                mtbUp = switch (wayTagEval.mtbScaleUp) {
+                    case "mtbu_0" -> 0;
+                    case "mtbu_1" -> 1;
+                    case "mtbu_2" -> 2;
+                    case "mtbu_3" -> 3;
+                    case "mtbu_4" -> 4;
+                    default -> 5;
+                };
             }
             if (wayTagEval.mtbScale != null) {
-                switch (wayTagEval.mtbScale) {
-                    case "mtbs_0":
-                        mtbDn = 0;
-                        break;
-                    case "mtbs_1":
-                        mtbDn = 1;
-                        break;
-                    case "mtbs_2":
-                        mtbDn = 2;
-                        break;
-                    case "mtbs_3":
-                        mtbDn = 3;
-                        break;
-                    default:
-                        mtbDn = 4;
-                }
+                mtbDn = switch (wayTagEval.mtbScale) {
+                    case "mtbs_0" -> 0;
+                    case "mtbs_1" -> 1;
+                    case "mtbs_2" -> 2;
+                    case "mtbs_3" -> 3;
+                    default -> 4;
+                };
             }
             if (mtbUp <= 0) mtbUp = mtbDn + 1;
             if (mtbUp - mProfileCalculator.mKlevel >= 1 )
@@ -83,9 +63,6 @@ public class CostCalculatorMTB implements CostCalculator {
             if (mtbDn - mProfileCalculator.mSlevel >= 1 )
                 deltaDn = Math.sqrt( mtbDn - mProfileCalculator.mSlevel);
             if ("path".equals(wayTagEval.highway)) {
-/*                if ( surfaceCat <= 4){
-                    surfaceCat = (short) (4 + Math.max(deltaDn,deltaUp));
-                } */
                 if (mtbUp < 0) deltaUp = 1;
                 if (mtbDn < 0) deltaDn = 1;
                 surfaceCat = (surfaceCat>0) ? surfaceCat :4;
@@ -129,64 +106,6 @@ public class CostCalculatorMTB implements CostCalculator {
         mDelta =  (1-fdl*deltaDn);
         mDnSlopeLimit = profile.mDnSlopeLimit * mDelta;
     }
-
-/*      protected static double getDistFactor(WayAttributs wayTagEval ){
-        double distFactor ;
-        if ("cycleway".equals(wayTagEval.highway)) {
-            if ("lcn".equals(wayTagEval.network) || "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network))
-                distFactor = 1;
-            else
-                distFactor = 1.3;
-        } else if ("primary".equals(wayTagEval.highway) || "primary_link".equals(wayTagEval.highway)) {
-            if ("bic_no".equals(wayTagEval.bicycle))
-                distFactor = 10;
-            else if ( "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network) || ( wayTagEval.cycleway != null && "lcn".equals(wayTagEval.network)))
-                distFactor = 1.5;
-            else if (wayTagEval.cycleway != null || "lcn".equals(wayTagEval.network)  )
-                distFactor = 1.8;
-            else
-                distFactor = 2.5;
-        } else if ("secondary".equals(wayTagEval.highway)) {
-            if ( "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network) || ( wayTagEval.cycleway != null && "lcn".equals(wayTagEval.network)))
-                distFactor = 1.4;
-            else if (wayTagEval.cycleway != null || "lcn".equals(wayTagEval.network) )
-                distFactor = 1.6;
-            else
-                distFactor = 2.0;
-        } else if ("tertiary".equals(wayTagEval.highway)) {
-            if ( "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network) || ( wayTagEval.cycleway != null && "lcn".equals(wayTagEval.network)))
-                distFactor = 1.21;
-            else if (wayTagEval.cycleway != null || "lcn".equals(wayTagEval.network))
-                distFactor = 1.3;
-            else
-                distFactor = 1.5;
-        } else if ("residential".equals(wayTagEval.highway)||"living_street".equals(wayTagEval.highway)) {
-            if ("bic_destination".equals(wayTagEval.bicycle) || "lcn".equals(wayTagEval.network) || "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network) )
-                distFactor = 1.0;
-            else
-                distFactor = 1.15;
-        } else if ("footway".equals(wayTagEval.highway) || "pedestrian".equals(wayTagEval.highway)) {
-            if ("lcn".equals(wayTagEval.network) || "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network) )
-                distFactor = 1;
-            else if ("bic_yes".equals(wayTagEval.bicycle))
-                distFactor = 1.5;
-            else if ("bic_no".equals(wayTagEval.bicycle))
-                distFactor = 4.0;
-            else
-                distFactor = 3.0;
-        } else if ("lcn".equals(wayTagEval.network) || "rcn".equals(wayTagEval.network) || "icn".equals(wayTagEval.network)) {
-            distFactor = 1;
-        } else if ("service".equals(wayTagEval.highway)) {
-            if ("bic_destination".equals(wayTagEval.bicycle))
-                distFactor = 1.0;
-            else if ( "no".equals(wayTagEval.access) || "bic_no".equals(wayTagEval.bicycle))
-                distFactor = 15;
-            else
-                distFactor = 1.5;
-        } else
-            distFactor = 1.3;
-        return distFactor;
-    } */
 
 
     public double calcCosts(double dist, float vertDist, boolean primaryDirection){

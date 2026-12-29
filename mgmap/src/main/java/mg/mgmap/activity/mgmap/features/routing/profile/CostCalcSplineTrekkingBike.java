@@ -41,6 +41,7 @@ public class CostCalcSplineTrekkingBike implements CostCalculator {
                 } else if ("bic_yes".equals(wayTagEval.bicycle) ) {
                     distFactor = 1.3f;
                 } else {
+                    //noinspection NonStrictComparisonCanBeEquality
                     surfaceCat = (surfaceCat <= 1) ? 2 : surfaceCat;
                     distFactor = 2;
                 }

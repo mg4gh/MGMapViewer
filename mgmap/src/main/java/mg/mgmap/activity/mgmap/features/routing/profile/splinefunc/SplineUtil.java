@@ -52,8 +52,9 @@ public class SplineUtil {
     }
 
     public static String secantMonotonous(IfSpline spline){
-        float[] x = (spline instanceof IfSplineInternal)? ((IfSplineInternal)spline).getX() : null;
-        if (x==null) throw new IllegalArgumentException("Not supported Spline Type for this method: " + ((IfSplineInternal)spline).getSplineDef());
+        if (!(spline instanceof IfSplineInternal)) throw new IllegalArgumentException("Not supported Spline Type for secant Monotonous");
+        float[] x = ((IfSplineInternal)spline).getX();
+        if (x==null) throw new IllegalArgumentException("X-Vector is null: " + ((IfSplineInternal)spline).getSplineDef());
         float[] y = new float[x.length];
         for (int i=0;i<x.length;i++) y[i] = spline.valueAt(x[i]);
         LinearSpline linearSpline = new LinearSpline(x,y,new IfSplineDef.Linear());
@@ -65,19 +66,19 @@ public class SplineUtil {
             if (spline.derivativeAt(x[0]) >  linearSpline.derivativeAt(x[1])) {
                 decreasingFound = true;
                 bl.append(String.format(Locale.ENGLISH,"x=%4.2f (%5.2f,%5.2f)",x[0],spline.derivativeAt(x[0]),linearSpline.derivativeAt(x[1])));
-            };
+            }
         }
         for (int i=1;i<x.length-1;i++) {
             if ( linearSpline.derivativeAt(x[i-1]) > linearSpline.derivativeAt(x[i])  ) {
                 decreasingFound = true;
                 bl.append(String.format(Locale.ENGLISH,"x=%4.2f (%5.2f,%5.2f)",x[i],linearSpline.derivativeAt(x[i-1]),linearSpline.derivativeAt(x[i])));
-            };
+            }
         }
         if ( def.type()==CLAMPED ) {
             if ( linearSpline.derivativeAt(x[x.length-1] ) > spline.derivativeAt(x[x.length-1])) {
                 decreasingFound = true;
                 bl.append(String.format(Locale.ENGLISH,"x=%4.2f (%5.2f,%5.2f)",x[0],spline.derivativeAt(x[x.length-1]),linearSpline.derivativeAt(x[x.length-1])));
-            };
+            }
         }
 
         if (decreasingFound)
@@ -155,7 +156,7 @@ public class SplineUtil {
                 if (innerSpline!=null){
                     if (leftSegs > 0 && !(rightSegs >0))
                         innerSpline = new IfSplineDef.Clamped(innerSpline.slopeLeft(), upSlopeLimit.b);
-                    else if (rightSegs > 0 && !(leftSegs>0))
+                    else if (!(leftSegs>0))
                         innerSpline = new IfSplineDef.Clamped(dnSlopeLimit.b,innerSpline.slopeRight());
                 }
                 cutSpline = new CompositeSpline(xn, yn, new IfSplineDef.Composite(leftSegs==0?1:leftSegs , rightSegs==0?1:rightSegs,innerSpline));
@@ -167,7 +168,7 @@ public class SplineUtil {
         } else
             throw new RuntimeException("not yet implemented");
 
-        if (dnSlopeLimit != null && upSlopeLimit != null)
+        if (dnSlopeLimit != null)
             msg.append( String.format(Locale.ENGLISH, " Heuristic DnSlopeLim=%.2f UpSlopeLim=%.2f",dnSlopeLimit.a*100,upSlopeLimit.a*100));
         return cutSpline; //refSpline.getCutCubicSpline(heuristicDnSlopeLimit,heuristicUpSlopeLimit);
     }
@@ -183,10 +184,10 @@ public class SplineUtil {
         newSlopes[newSlopes.length-1]=upSlopeLimit.a;
         newDurations[newSlopes.length-1]=cubicSpline.valueAt(newSlopes[newSlopes.length-1]);
         i=1;
-        for ( int j=0; j < x.length; j++) {
-            if (x[j] > dnSlopeLimit.a && x[j]< upSlopeLimit.a ) {
-                newSlopes[i]=x[j];
-                newDurations[i]=cubicSpline.valueAt(x[j]);
+        for (float v : x) {
+            if (v > dnSlopeLimit.a && v < upSlopeLimit.a) {
+                newSlopes[i] = v;
+                newDurations[i] = cubicSpline.valueAt(v);
                 i++;
             }
         }
@@ -246,16 +247,13 @@ public class SplineUtil {
 
         StringBuilder xbl = new StringBuilder("\nx ");
         StringBuilder ybl = new StringBuilder("\ny ");
-        for (int i = 0; i < x.length; i++) {
-            xbl.append(String.format(Locale.ENGLISH, " %+11.6f", x[i] * 100));
-            ybl.append(String.format(Locale.ENGLISH, " %+11.6f", spline.valueAt(x[i])));
+        for (float v : x) {
+            xbl.append(String.format(Locale.ENGLISH, " %+11.6f", v * 100));
+            ybl.append(String.format(Locale.ENGLISH, " %+11.6f", spline.valueAt(v)));
         }
         return def.toString() + xbl + ybl;
     }
 
-    public static String valuesToString(IfSpline spline) {
-        return valuesToString(spline, -0.4f,0.3f,0.01f);
-    }
     public static String valuesToString(IfIsFuncWithDeriv spline, float from, float to, float step) {
         StringBuilder xbl = new StringBuilder("x     ");
         StringBuilder ybl = new StringBuilder("\nvalue ");

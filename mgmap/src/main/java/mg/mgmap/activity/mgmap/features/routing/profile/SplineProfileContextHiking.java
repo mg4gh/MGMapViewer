@@ -42,10 +42,6 @@ public class SplineProfileContextHiking implements IfSplineProfileContext {
 
     @Override
     public IfSpline calcCostSpline(int sc) {
-//        float[] slopes = {-0.4f,-.3f,0f,0.3f,0.4f};
-//        float[] durations = {3f,1f,1f,4f,6f};
-//        float[] durations = {3f,1f,1f,2f,4f};
-//        return new LinearSpline(slopes, durations, new IfSplineDef.Linear());
         return calcSpline(sc, watt0);
     }
 

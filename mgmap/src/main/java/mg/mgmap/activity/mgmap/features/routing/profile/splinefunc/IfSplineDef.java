@@ -20,7 +20,7 @@ public interface IfSplineDef {
             return SplineType.NATURAL;
         }
         @NonNull
-        public String toString(){return String.format(Locale.ENGLISH,"%10s", SplineType.NATURAL);};
+        public String toString(){return String.format(Locale.ENGLISH,"%10s", SplineType.NATURAL);}
     }
 
     record Clamped( float slopeLeft, float slopeRight) implements IfSplineDef {
@@ -29,19 +29,16 @@ public interface IfSplineDef {
             return SplineType.CLAMPED;
         }
         @NonNull
-        public String toString(){return String.format(Locale.ENGLISH,"%10s slopeLeft=%.2f slopeRight=%.2f", SplineType.CLAMPED, slopeLeft,slopeRight);};
+        public String toString(){return String.format(Locale.ENGLISH,"%10s slopeLeft=%.2f slopeRight=%.2f", SplineType.CLAMPED, slopeLeft,slopeRight);}
     }
 
     record Composite( int leftLinearSegments, int rightLinearSegments, IfSplineDef innerSpline) implements IfSplineDef {
-        public Composite(int leftLinearSegments, int rightLinearSegments){
-            this(leftLinearSegments, rightLinearSegments,null);
-        }
         @Override
         public SplineType type() {
             return SplineType.COMPOSITE;
         }
         @NonNull
-        public String toString(){return String.format(Locale.ENGLISH,"%s segmentsLeft=%d segmentsRight=%d", SplineType.COMPOSITE, leftLinearSegments,rightLinearSegments);};
+        public String toString(){return String.format(Locale.ENGLISH,"%s segmentsLeft=%d segmentsRight=%d", SplineType.COMPOSITE, leftLinearSegments,rightLinearSegments);}
     }
     record Linear(
     ) implements IfSplineDef {
@@ -50,6 +47,6 @@ public interface IfSplineDef {
             return SplineType.LINEAR;
         }
         @NonNull
-        public String toString(){return String.format(Locale.ENGLISH,"%10s", SplineType.LINEAR);};
+        public String toString(){return String.format(Locale.ENGLISH,"%10s", SplineType.LINEAR);}
     }
 }

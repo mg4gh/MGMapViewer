@@ -7,7 +7,7 @@ public class CubicSpline implements IfSpline, IfSplineInternal {
 
     private final float[][] polynominals;
     private final float[] x;
-    private IfSplineDef def;
+    private final IfSplineDef def;
 
 
     public CubicSpline(float[] x, float[] y) {
@@ -61,9 +61,7 @@ public class CubicSpline implements IfSpline, IfSplineInternal {
             z[i] = (3f * (b[i] - b[i - 1]) - h[i - 1] * z[i - 1]) / l;
         }
         switch (def.type()) {
-            case NATURAL -> {
-                z[n] = 0f;
-            }
+            case NATURAL -> z[n] = 0f;
             case CLAMPED -> {
                 float l = h[n - 1] * (2f - mu[n - 1]);
                 z[n] = (3f * (((IfSplineDef.Clamped) def).slopeRight() - (y[n] - y[n - 1]) / h[n - 1]) - h[n - 1] * z[n - 1]) / l;

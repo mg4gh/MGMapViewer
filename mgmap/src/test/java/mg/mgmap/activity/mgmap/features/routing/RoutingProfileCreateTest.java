@@ -14,7 +14,7 @@ import mg.mgmap.activity.mgmap.features.routing.profile.CostCalcSplineProfile;
 
 import mg.mgmap.activity.mgmap.features.routing.profile.IfFunction;
 import mg.mgmap.activity.mgmap.features.routing.profile.SplineProfileContextHiking;
-import mg.mgmap.activity.mgmap.features.routing.profile.SplineProfileContextMTB_old;
+
 import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.IfIsFuncWithDeriv;
 import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.IfSpline;
 import mg.mgmap.activity.mgmap.features.routing.profile.ProfileUtil;
@@ -89,8 +89,8 @@ public class RoutingProfileCreateTest {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.VERBOSE);
         MGLog.setUnittest(true);
         int sc1 = 7;
-        for (int sUp = 100; sUp<=100;sUp+=100)
-            for (int sDn = 100; sDn <=100;sDn+=100) {
+        for (int sUp = 100; sUp<=300;sUp+=100)
+            for (int sDn = 100; sDn <=300;sDn+=100) {
                 factory = SplineProfileContextMTB::new;
                 CostCalcSplineProfile costCalcSplineProfile1 = new CostCalcSplineProfile(SplineProfileTestContextMTB.get(sUp, sDn, false));
                 compareWithHeuristic(costCalcSplineProfile1, sc1,new StringBuilder(),-0.2f, 0.2f);
@@ -112,30 +112,6 @@ public class RoutingProfileCreateTest {
 
     record ProfSc (int sUp, int sDn, int sc) { }
 
-    @Test
-    public void SCCompareOldNew() {
-        MGLog.logConfig.put("mg.mgmap", MGLog.Level.VERBOSE);
-        MGLog.setUnittest(true);
-        float fromSlope = -0.05f;
-        float toSlope = 0.30f;
-        boolean isCost = false;
-        factory = SplineProfileContextMTB::new;
-        ArrayList<ProfSc> scs = new ArrayList<>();
-        scs.add(new ProfSc(200, 200,2));
-//        scs.add(new ProfSc(100, 100,sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 1, 3)));
-        scs.add(new ProfSc(200, 200,sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 1, 1)));
-        scs.add(new ProfSc(200, 200,sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 1, -1)));
-//        scs.add(new ProfSc(200, 200,sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 1, 2)));
-//        scs.add(sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 1, 2));
-        for (ProfSc profSc: scs ) {
-            factory = SplineProfileContextMTB_old::new;
-            CostCalcSplineProfile costCalcSplineProfile1 = new CostCalcSplineProfile(SplineProfileTestContextMTB.get(profSc.sUp, profSc.sDn, false));
-            factory = SplineProfileContextMTB::new;
-            CostCalcSplineProfile costCalcSplineProfile2 = new CostCalcSplineProfile(SplineProfileTestContextMTB.get(profSc.sUp, profSc.sDn, false));
-            singleScCompare(costCalcSplineProfile1, profSc.sc, costCalcSplineProfile2, profSc.sc, fromSlope,toSlope, isCost);
-        }
-        softAssert.assertAll();
-    }
 
     record CompSc(int sUp, int sDn, int sc1, int sc2){}
     @Test
@@ -182,9 +158,9 @@ public class RoutingProfileCreateTest {
             }
 
             System.out.println(costCalcSplineProfile1.getSurfaceCatTxt(sc1));
-            checkCubicSpline(spline1, new StringBuilder(costCalcSplineProfile1.getSurfaceCatTxt(sc1)), fromSlope, toSlope);
+            checkCubicSpline(spline1, new StringBuilder(costCalcSplineProfile1.getSurfaceCatTxt(sc1)), fromSlope, toSlope,false);
             System.out.println(costCalcSplineProfile2.getSurfaceCatTxt(sc2));
-            checkCubicSpline(spline2, new StringBuilder(costCalcSplineProfile2.getSurfaceCatTxt(sc2)), fromSlope, toSlope);
+            checkCubicSpline(spline2, new StringBuilder(costCalcSplineProfile2.getSurfaceCatTxt(sc2)), fromSlope, toSlope,false);
             compareCubicSpline(spline1, spline2, fromSlope, toSlope,
                     new StringBuilder(costCalcSplineProfile1.getSurfaceCatTxt(sc1)).append(costCalcSplineProfile2.getSurfaceCatTxt(sc1)), true);
         } catch (Exception e) {
@@ -207,9 +183,9 @@ public class RoutingProfileCreateTest {
                 IfSpline cubicSplineSc2 = costCalcSplineProfile2.getCostSpline(sc);
                 if (cubicSplineSc1!=null&&cubicSplineSc2!=null) {
                     System.out.println(costCalcSplineProfile1.getSurfaceCatTxt(sc));
-                    checkCubicSpline(cubicSplineSc1, new StringBuilder(costCalcSplineProfile1.getSurfaceCatTxt(sc)), -0.4f, 0.4f);
+                    checkCubicSpline(cubicSplineSc1, new StringBuilder(costCalcSplineProfile1.getSurfaceCatTxt(sc)), -0.4f, 0.4f,false);
                     System.out.println(costCalcSplineProfile2.getSurfaceCatTxt(sc));
-                    checkCubicSpline(cubicSplineSc2, new StringBuilder(costCalcSplineProfile2.getSurfaceCatTxt(sc)), -0.4f, 0.4f);
+                    checkCubicSpline(cubicSplineSc2, new StringBuilder(costCalcSplineProfile2.getSurfaceCatTxt(sc)), -0.4f, 0.4f,false);
                     compareCubicSpline(cubicSplineSc1, cubicSplineSc2, -0.4f, 0.4f,
                             new StringBuilder(costCalcSplineProfile1.getSurfaceCatTxt(sc)).append(costCalcSplineProfile2.getSurfaceCatTxt(sc)), true);
                 }
@@ -263,10 +239,11 @@ public class RoutingProfileCreateTest {
     public void singleProfileMTB() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.VERBOSE);
         MGLog.setUnittest(true);
-        int sUp = 100;
-        int sDn = 100;
+        int sUp = 200;
+        int sDn = 300;
+        int pPcnt = 125;
         factory = SplineProfileContextMTB::new;
-        CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile(SplineProfileTestContextMTB.get(sUp, sDn,  false));
+        CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile(new SplineProfileContextMTB( sUp, sDn,pPcnt));
         checkProfile(costCalcSplineProfile, new StringBuilder(String.format("sUp=%3d sDn=%3d", sUp, sDn)),-0.2f,0.2f);
         softAssert.assertAll();
     }
@@ -275,13 +252,15 @@ public class RoutingProfileCreateTest {
     public void singleSCMTB() {
         MGLog.logConfig.put("mg.mgmap", MGLog.Level.VERBOSE);
         MGLog.setUnittest(true);
-        int sUp = 300;
-        int sDn = 100;
-        int sc = sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 2, 2);
+        int sUp = 100;
+        int sDn = 300;
+        int pPcnt = 50;
+        int sc = sc2MTBc.getSurfaceCat(sc2MTBc.maxSL, 0, -1);
         factory = SplineProfileContextMTB::new;
-        CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile(SplineProfileTestContextMTB.get(sUp, sDn,  false));
-        IfSpline spline = costCalcSplineProfile.getCostSpline(sc);
-        checkCubicSpline(spline,new StringBuilder(String.format("sUp=%3d sDn=%3d", sUp, sDn)),-0.6f,0.6f);
+        CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile(new SplineProfileContextMTB( sUp, sDn,pPcnt));
+        IfSpline spline = costCalcSplineProfile.getDurationSpline(sc);
+        checkCubicSpline(spline,new StringBuilder(costCalcSplineProfile.getSurfaceCatTxt(sc)),-0.6f,0.3f,true);
+
         softAssert.assertAll();
     }
 
@@ -307,9 +286,9 @@ public class RoutingProfileCreateTest {
         factory = SplineProfileContextMTB::new;
         for (int sUp = 100; sUp <= 300; sUp = sUp + 100) {
             for (int sDn = 100; sDn <= 300; sDn = sDn + 100) {
-                for (int power = 48 ; power <= 150f; power = power + 25) {
-                    CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile( SplineProfileTestContextMTB.get(-1,power, sUp, sDn,false));
-                    StringBuilder msg = new StringBuilder();
+                for (int power = 50 ; power <= 200f; power = power + 25) {
+                    CostCalcSplineProfile costCalcSplineProfile = new CostCalcSplineProfile( new SplineProfileContextMTB( sUp, sDn,power));
+                    StringBuilder msg = new StringBuilder(String.format(Locale.ENGLISH,"PP=%3d",power));
                     checkProfile(costCalcSplineProfile, msg,0f, 0f);
                 }
             }
@@ -343,14 +322,13 @@ public class RoutingProfileCreateTest {
                 if (cubicSpline != null){
 //                    System.out.println(costCalcSplineProfile.getSurfaceCatTxt(sc));
                     StringBuilder msg = new StringBuilder(rmsg).append("Cost: ").append(costCalcSplineProfile.getSurfaceCatTxt(sc));
-                    checkCubicSpline(cubicSpline,msg,slStart,slStop);
-                    if (plotall) System.out.println( plotToString(cubicSpline::valueAt, null, null, slStart, slStop, 200, 100));                }
+                    checkCubicSpline(cubicSpline,msg,slStart,slStop,plotall);
+                }
                  cubicSpline = costCalcSplineProfile.getDurationSpline(sc);
                  if (cubicSpline != null){
 //                     System.out.println(costCalcSplineProfile.getSurfaceCatTxt(sc));
                      StringBuilder msg = new StringBuilder(rmsg).append("Dura: ").append(costCalcSplineProfile.getSurfaceCatTxt(sc));
-                     checkCubicSpline(cubicSpline,msg,slStart,slStop);
-                     if (plotall) System.out.println( plotToString(cubicSpline::valueAt, null, null, slStart, slStop, 200, 100));
+                     checkCubicSpline(cubicSpline,msg,slStart,slStop,plotall);
                  }
             } catch (Exception e) {
                 softAssert.check(false, rmsg+"failure:"+e.getMessage()+ Arrays.toString(e.getStackTrace()));
@@ -366,7 +344,7 @@ public class RoutingProfileCreateTest {
 
         StringBuilder msg = new StringBuilder(costCalcSplineProfile.getContext().toString()).append(" heuristic Spline");
         System.out.println(msg);
-        checkCubicSpline(cubicHeuristicSpline,msg,slStart,slStop);
+        checkCubicSpline(cubicHeuristicSpline,msg,slStart,slStop,false);
 
         for (int sc = 0; sc < costCalcSplineProfile.getMaxSurfaceCat(); sc++) {
             compareWithHeuristic(costCalcSplineProfile, sc,msg,0f, 0f);
@@ -410,14 +388,15 @@ public class RoutingProfileCreateTest {
         }
     }
 
-    private void checkCubicSpline(IfSpline cubicSpline,StringBuilder msg, float slStart, float slStop){
+    private void checkCubicSpline(IfSpline spline,StringBuilder msg, float slStart, float slStop, boolean plotall){
         if (slStart<slStop) {
             System.out.println(msg);
-            System.out.println(SplineUtil.valuesToString(cubicSpline, slStart, slStop, 0.01f));
-            System.out.println(SplineUtil.toDetailedString(cubicSpline));
+            System.out.println(SplineUtil.valuesToString(spline, slStart, slStop, 0.01f));
+            System.out.println(SplineUtil.toDetailedString(spline));
         }
-        checkCurvature(cubicSpline,msg,slStart<slStop);
-        checkSlope(cubicSpline,msg);
+        if (plotall)  System.out.println( plotToString(spline::valueAt, null, null, -0.5f, 0.2f, 200, 100));
+        checkCurvature(spline,msg,slStart<slStop);
+        checkSlope(spline,msg);
     }
 
 

@@ -2,7 +2,6 @@ package mg.mgmap.activity.mgmap.features.routing;
 
 import mg.mgmap.activity.mgmap.features.routing.profile.IfSplineProfileContext;
 import mg.mgmap.activity.mgmap.features.routing.profile.SplineProfileContextMTB;
-import mg.mgmap.activity.mgmap.features.routing.profile.SplineProfileContextMTB_old;
 
 public class SplineProfileTestContextMTB  {
 

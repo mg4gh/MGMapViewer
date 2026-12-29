@@ -2,8 +2,6 @@ package mg.mgmap.activity.mgmap.features.routing.profile.splinefunc;
 
 public class LinearSpline implements IfSpline, IfSplineInternal {
     private final float[] x;
-    float xr;
-    float yr;
     private final float[] y;
     private final float[] sl;
     private final IfSplineDef def;
@@ -16,8 +14,6 @@ public class LinearSpline implements IfSpline, IfSplineInternal {
         this.def = def;
         this.x = new float[x.length-1];
         this.y = new float[x.length-1];
-        xr = x[x.length-1];
-        yr = y[x.length-1];
         for (int i = 0;i<x.length-1;i++) {
             this.x[i]=x[i];
             this.y[i]=y[i];

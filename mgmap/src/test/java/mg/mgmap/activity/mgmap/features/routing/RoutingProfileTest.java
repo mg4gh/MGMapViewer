@@ -1,5 +1,6 @@
 package mg.mgmap.activity.mgmap.features.routing;
 
+
 import androidx.annotation.NonNull;
 
 import org.junit.Test;
@@ -18,11 +19,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import mg.mgmap.activity.mgmap.features.routing.profile.CostCalcSplineProfile;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1_2F;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2_2F;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3_2F;
 import mg.mgmap.activity.mgmap.features.routing.profile.SplineProfileContextMTB;
 import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
@@ -30,8 +28,8 @@ import mg.mgmap.application.util.ElevationProvider;
 import mg.mgmap.application.util.ElevationProviderImpl;
 import mg.mgmap.application.util.HgtProvider2;
 import mg.mgmap.application.util.WayProviderHelper;
+import mg.mgmap.generic.graph.GraphFactory;
 import mg.mgmap.generic.graph.impl2.GGraphTileFactory;
-//import mg.mgmap.generic.graph.impl.GGraphTileFactory;
 import mg.mgmap.generic.graph.RoutingSummary;
 import mg.mgmap.generic.model.PointModel;
 import mg.mgmap.generic.model.PointModelImpl;
@@ -274,16 +272,15 @@ public class RoutingProfileTest {
         return mapFile;
      }
 
-     private GGraphTileFactory getGGraphTileFactory(){
+     private GraphFactory getGGraphTileFactory(){
          File mapFile = getFile();
          PointModelUtil.init(32);
-         Pref<Boolean> useQubicInterpolation = new Pref<>(true);
-         Pref<Boolean> useQubicSplineInterpolation = new Pref<>(true);
-         ElevationProvider elevationProvider = new ElevationProviderImpl( new HgtProvider2(), useQubicInterpolation, useQubicSplineInterpolation );
+         Pref<Boolean> useBiCubicInterpolation = new Pref<>(true);
+         Pref<Boolean> useBiCubicSplineInterpolation = new Pref<>(true);
+         ElevationProvider elevationProvider = new ElevationProviderImpl( new HgtProvider2(), useBiCubicInterpolation, useBiCubicSplineInterpolation );
          MapDataStore mds = new MapFile(mapFile, "de");
          WayProvider wayProvider = new WayProviderHelper(mds);
-         GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>("BidirectionalAstarExt"), new Pref<>(true), new Pref<>("12"));
-         return gGraphTileFactory;
+         return new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>("BidirectionalAstarExt"), new Pref<>(true), new Pref<>("12"));
      }
 
     @Test
@@ -293,37 +290,39 @@ public class RoutingProfileTest {
 
         String testFilter = null;
         SplineProfileTestContextMTB.factory = SplineProfileContextMTB::new;
+        //noinspection ConstantValue
         if (testFilter!=null)  MGLog.setUnittest(true);
-        GGraphTileFactory gGraphTileFactory = getGGraphTileFactory();
+        GraphFactory graphTileFactory = getGGraphTileFactory();
 
         RoutingProfile mtb_k1s1 =  new MTB_K1S1_2F();
         RoutingProfile mtb_k2s2 =  new MTB_K2S2_2F(); //
         RoutingProfile mtb_k3s3 =  new MTB_K3S3_2F();
         RoutingProfile treckingBike = new TrekkingBike(-1);
         Tests tests = defineTests(mtb_k1s1,mtb_k2s2,mtb_k3s3,treckingBike);
+        //noinspection ConstantValue
         if (testFilter!=null) tests = new Tests(tests,"nix");
         TrackResults trackResults = new TrackResults();
         for ( Map.Entry<String,TestDef> entry : tests.entrySet() ){
             TestDef testDef = entry.getValue();
-            TrackResult trackResult = executeSingle(testDef,PointType.on_rt,-1,gGraphTileFactory);
+            TrackResult trackResult = executeSingle(testDef,PointType.on_rt,-1,graphTileFactory);
             trackResults.put(trackResult.trackResultKey,trackResult.trackResultValues);
         }
 
-        mtb_k1s1 =  new MTB_K1S1_old();
+/*        mtb_k1s1 =  new MTB_K1S1_old();
         mtb_k2s2 =  new MTB_K2S2_old(); //
         mtb_k3s3 =  new MTB_K3S3_old();
         tests = defineTests(mtb_k1s1,mtb_k2s2,mtb_k3s3,treckingBike);
         if (testFilter!=null) tests = new Tests(tests,"nix");
         for ( Map.Entry<String,TestDef> entry : tests.entrySet() ){
             TestDef testDef = entry.getValue();
-            TrackResult trackResult = executeSingle(testDef,PointType.on_rt,-1,gGraphTileFactory);
+            TrackResult trackResult = executeSingle(testDef,PointType.on_rt,-1,graphTileFactory);
             trackResults.put(trackResult.trackResultKey,trackResult.trackResultValues);
-        }
-
+        } */
+//        factory = SplineProfileContextMTB_old::new;
        mtb_k1s1 =  new xMTBProf(100,100);
        mtb_k2s2 =  new xMTBProf(200,200);
        mtb_k3s3 =  new xMTBProf(300,300);
-/*        mtb_k1s1 =  new MTB_K1S1_2F();
+ /*       mtb_k1s1 =  new MTB_K1S1_2F();
         mtb_k2s2 =  new MTB_K2S2_2F(); //
         mtb_k3s3 =  new MTB_K3S3_2F();// */
         tests = defineTests(mtb_k1s1,mtb_k2s2,mtb_k3s3,treckingBike);
@@ -336,7 +335,7 @@ public class RoutingProfileTest {
 //      Execute Tests
         for ( Map.Entry<String,TestDef> entry : tests.entrySet() ){
             TestDef testDef = entry.getValue();
-            TestResultDetails testResult = excuteTest(testDef,gGraphTileFactory);
+            TestResultDetails testResult = excuteTest(testDef,graphTileFactory);
             trackResults.put(testResult.allPointsOnRouteResult.trackResultKey,testResult.allPointsOnRouteResult.trackResultValues);
             testResults.put(entry.getKey(),testResult.testResult);
             offRouteTestResults.putAll(testResult.offRouteTestResults);
@@ -355,6 +354,7 @@ public class RoutingProfileTest {
             TrackResultKey key = entry.getKey();
             if (!TrackResults.isSameGroup(previouskey,key)) {
                 previouskey = key;
+                //noinspection ConstantValue
                 if (output !=null) System.out.println(output);
                 output = new StringBuilder(String.format("%-60s Prof_%s_Dur=%9.3f",key.getGroupName(), key.implementingClass, trackLogStatistic.getDuration() /1000f));
                 reflength = trackLogStatistic.getTotalLength();
@@ -439,8 +439,9 @@ public class RoutingProfileTest {
 
         String testFilter = "_MTB_"; //"Rodelweg1Trailkreuzung2Schwabenweg";// "HangkantenwegAbErbsweg2EndeGaisbergtrSteigerweg_MTB_K3S3";// "Leopoldstein2Vulpius";//
         SplineProfileTestContextMTB.factory = SplineProfileContextMTB::new;
+        //noinspection ConstantValue
         if (!testFilter.equals("_MTB_")) MGLog.setUnittest(true);
-        GGraphTileFactory gGraphTileFactory = getGGraphTileFactory();
+        GraphFactory gGraphTileFactory = getGGraphTileFactory();
 
         RoutingProfile mtb_k1s1 ;
         RoutingProfile mtb_k2s2 ;
@@ -453,6 +454,7 @@ public class RoutingProfileTest {
             mtb_k2s2 = getDurTestProfile(200,200,durationCor);
             mtb_k3s3 = getDurTestProfile(300,300,durationCor);
             Tests tests = defineTests(mtb_k1s1, mtb_k2s2, mtb_k3s3, treckingBike);
+            //noinspection ConstantValue
             if (testFilter != null) tests = new Tests(tests, testFilter);
             for (Map.Entry<String, TestDef> entry : tests.entrySet()) {
                 TestDef testDef = entry.getValue();
@@ -511,7 +513,7 @@ public class RoutingProfileTest {
         return powerDur;
     }
 
-     private RoutingEngine getRoutingEngine(GGraphTileFactory gGraphTileFactory,RoutingProfile profile){
+     private RoutingEngine getRoutingEngine(GraphFactory gGraphTileFactory,RoutingProfile profile){
          RoutingContext interactiveRoutingContext = new RoutingContext(
                  1000000,
                  true, // no extra snap, since FSMarker snaps point zoom level dependent
@@ -522,10 +524,10 @@ public class RoutingProfileTest {
          return routingEngine;
      }
 
-     private TrackResult executeSingle(TestDef testDef, PointType pointType, int pointNumber, GGraphTileFactory gGraphTileFactory ){
+     private TrackResult executeSingle(TestDef testDef, PointType pointType, int pointNumber, GraphFactory gGraphTileFactory ){
         return executeSingle(testDef, pointType, pointNumber,getRoutingEngine(gGraphTileFactory, testDef.profile));
      }
-    private TestResultDetails excuteTest(TestDef testDef, GGraphTileFactory gGraphTileFactory ){
+    private TestResultDetails excuteTest(TestDef testDef, GraphFactory gGraphTileFactory ){
         RoutingEngine routingEngine = getRoutingEngine(gGraphTileFactory, testDef.profile);
         mgLog.d(testDef.getId()+ " on route all points");
         TrackResult ref_cost = executeSingle(testDef,PointType.on_rt,-1,routingEngine);
@@ -663,7 +665,8 @@ public class RoutingProfileTest {
         return trackResult;
     }
 
-    private void printSlopes( ArrayList<RoutingSummary>  routingSummaries){
+    @SuppressWarnings("unused")
+    private void printSlopes(ArrayList<RoutingSummary>  routingSummaries){
 
         for (RoutingSummary routingSummary : routingSummaries) {
            PointModel p1 = null;

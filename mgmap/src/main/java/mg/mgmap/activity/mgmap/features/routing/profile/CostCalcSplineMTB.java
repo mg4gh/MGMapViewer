@@ -64,6 +64,7 @@ public class CostCalcSplineMTB implements CostCalculator {
                 } else if ("bic_no".equals(wayTagEval.bicycle) || "bic_destination".equals(wayTagEval.bicycle)){
                     distFactor = 2.0f;
                 } else {
+                    //noinspection NonStrictComparisonCanBeEquality
                     surfaceLevel = surfaceLevel <= 1 ? 2 : surfaceLevel;
                     distFactor = 1.35f;
                 }

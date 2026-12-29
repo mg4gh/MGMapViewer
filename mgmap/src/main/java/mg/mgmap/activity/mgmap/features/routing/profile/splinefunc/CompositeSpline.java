@@ -5,11 +5,11 @@ public class CompositeSpline implements IfSpline, IfSplineInternal {
     private final CubicSpline cubicSpline;
     private final LinearSpline leftLinSpline;
     private final LinearSpline rightLinSpline;
-    private float leftCubicLimit;
-    private float rightCubicLimit;
-    private IfSplineDef def;
-    private float[] x;
-    private static IfSplineDef linSpline = new IfSplineDef.Linear();
+    private final float leftCubicLimit;
+    private final float rightCubicLimit;
+    private final IfSplineDef def;
+    private final float[] x;
+    private static final IfSplineDef linSpline = new IfSplineDef.Linear();
     public CompositeSpline(float[]x,float[]y,IfSplineDef def){
         if (def.type()!= IfSplineDef.SplineType.COMPOSITE)  throw new IllegalArgumentException("Not a Composite Spline Definition");
         this.def = def;
@@ -18,13 +18,13 @@ public class CompositeSpline implements IfSpline, IfSplineInternal {
         int leftLinSegs = compDef.leftLinearSegments();
         int rightLinSegs = compDef.rightLinearSegments();
         if (x.length-leftLinSegs-rightLinSegs- 3 < 0 ) throw new IllegalArgumentException("Not enough Points for thisComposite Spline Definition");
-        float xLeft[] = new float[leftLinSegs+1];
-        float yLeft[] = new float[leftLinSegs+1];
-        float xMid[] = new float[x.length-leftLinSegs-rightLinSegs];
-        float yMid[] = new float[x.length-leftLinSegs-rightLinSegs];
+        float[] xLeft = new float[leftLinSegs+1];
+        float[] yLeft = new float[leftLinSegs+1];
+        float[] xMid = new float[x.length-leftLinSegs-rightLinSegs];
+        float[] yMid = new float[x.length-leftLinSegs-rightLinSegs];
 
-        float xRight[] = new float[rightLinSegs+1];
-        float yRight[] = new float[rightLinSegs+1];
+        float[] xRight = new float[rightLinSegs+1];
+        float[] yRight = new float[rightLinSegs+1];
         int j=0;
         int k=0;
         leftCubicLimit = x[leftLinSegs];

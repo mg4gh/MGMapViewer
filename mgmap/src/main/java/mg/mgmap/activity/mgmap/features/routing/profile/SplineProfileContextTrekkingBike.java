@@ -1,6 +1,8 @@
 package mg.mgmap.activity.mgmap.features.routing.profile;
 
-import static mg.mgmap.activity.mgmap.features.routing.profile.ProfileUtil.getFloatFrictionBasedVelocity;
+import androidx.annotation.NonNull;
+
+import java.util.Locale;
 
 import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.CubicSpline;
 
@@ -8,7 +10,6 @@ public class SplineProfileContextTrekkingBike implements IfSplineProfileContext 
 
     int maxSurfaceCat = 7;
 
-    private float watt0 = 90.0f ;
     private final int powerDurPercent ;
     float [] cr =      new float[]{0.0035f,0.005f,0.0076f,0.02f,0.04f,0.075f,0.13f};
     float[] relSlope = new float[]{1.7f,1.7f,0.7f,0.7f,0.9f,1.2f,1.4f};
@@ -38,7 +39,7 @@ public class SplineProfileContextTrekkingBike implements IfSplineProfileContext 
         //   default float getF2u(int sc){return 1.1f*getF1u(sc);};
        //    default float getF3u(int sc){return 1.8f*getF2u(sc);};
 
-        float crUp = getCrUp(sc);
+        float crUp = cr[sc];
         float f0up = 1.0f;
         float f1Up = 1.1f;
         float f2Up = 1.1f*f1Up;
@@ -46,14 +47,15 @@ public class SplineProfileContextTrekkingBike implements IfSplineProfileContext 
 
         //    default float getF3d(int sc){return 3f;};
         //    default float getF2d(int sc){return 1.1f;};
-        float sm20Dn = getSm20Dn(sc);
-        float factorDn = getFactorDn(sc);
+        float sm20Dn = this.sm20Dn[sc];
+        float factorDn = factorDown[sc];
         float f2d      = 1.1f;
         float f3d      = 3f;
 //        float[] distFactCostFunct = getDistFactforCostFunct(sc);
         float[] slopes = IfSplineProfileContext.slopesAll.clone();
         float refDnSlope = slopes[indRefDnSlope];
-        float watt0 = isCostSpline? this.watt0:this.watt0*this.powerDurPercent/100f;
+        float watt01 = 90.0f;
+        float watt0 = isCostSpline? watt01 : watt01 *this.powerDurPercent/100f;
         float watt  = watt0 + 40f*sig(sc-5);
 
         float[] durations = new float[slopes.length];
@@ -71,9 +73,7 @@ public class SplineProfileContextTrekkingBike implements IfSplineProfileContext 
         durations[slopes.length-2] = f2Up /  ProfileUtil.getFloatFrictionBasedVelocity(slopes[slopes.length-2], watt, crUp)  ;
         durations[slopes.length-1] = f3Up /  ProfileUtil.getFloatFrictionBasedVelocity(slopes[slopes.length-1], watt, crUp)  ;
         //      duration at -4% only used for the reference profiles.
-        durations[indRefDnSlopeOpt] = durations[slopes.length-5]+getRelSlope(sc)*slopes[indRefDnSlopeOpt];
-
-
+        durations[indRefDnSlopeOpt] = durations[slopes.length-5]+ relSlope[sc] *slopes[indRefDnSlopeOpt];
 
         CubicSpline cubicSplineTmp;
         cubicSplineTmp = new CubicSpline(slopes, durations);
@@ -83,23 +83,17 @@ public class SplineProfileContextTrekkingBike implements IfSplineProfileContext 
         return (float) (1./(1.+Math.exp(base)));
     }
 
-
-
-
     public int getMaxSurfaceCat() {
         return maxSurfaceCat;
     }
-
 
     public int getScHeuristicRefSpline() {
         return 1;
     }
 
-
     public int getScProfileSpline() {
         return 2;
     }
-
 
     public CubicSpline calcCostSpline(int sc) {
         return calcCubicSpline(sc,true);
@@ -109,38 +103,16 @@ public class SplineProfileContextTrekkingBike implements IfSplineProfileContext 
         return calcCubicSpline(sc,false);
     }
 
-
-    private float getRelSlope(int sc) {
-        return relSlope[sc];
-    }
-
-
-    private float getSm20Dn(int sc) {
-        return  sm20Dn[sc];
-    }
-
-
-    private float getFactorDn(int sc) {
-        return factorDown[sc];
-    }
-
-
-    private float getCrUp(int sc) {
-        return cr[sc];
-    }
-
-
-
     public String getSurfaceCatTxt(int sc) {
-        return String.format("TrekkingBike sc=%1d", sc);
+        return String.format(Locale.ENGLISH,"TrekkingBike sc=%1d", sc);
     }
-
 
     public float getMinDistFactSC(int sc) {
         return (sc==0)?(float) TagEval.minDistfSc0:1f;
     }
 
 
+    @NonNull
     public String toString(){
         return "Trekking Bike";
     }

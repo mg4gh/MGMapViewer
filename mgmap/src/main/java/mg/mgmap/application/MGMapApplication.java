@@ -640,10 +640,13 @@ public class MGMapApplication extends Application {
                 prefCache.get(R.string.preferences_smoothing4routing_key, true).setValue(true);
                 prefCache.get(R.string.preferences_routingProfile_key, true).setValue(true);
                 prefCache.get(R.string.preferences_display_show_km_key, true).setValue(true);
+            } else if (version.getValue() == 51){ // defaults change with version code 34
+                prefCache.get("prefUseBicubicInterpolation", true).setValue(true);
+                prefCache.get("prefUseBicubicSplineInterpolation", true).setValue(true);
+                prefCache.get("prefSmoothingDistance", "12").setValue("12");
             }
         }
     }
-
 
 
 

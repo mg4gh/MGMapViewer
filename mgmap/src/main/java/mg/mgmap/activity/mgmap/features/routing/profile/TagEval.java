@@ -132,6 +132,7 @@ public class TagEval {
             distFactor = 1.3;
             surfaceCat = (surfaceCat <= 1) ? 2 : surfaceCat;
         }
+        //noinspection ConstantValue
         if ( surfaceCat == 0 && distFactor < minDistfSc0 )
             throw new RuntimeException("distFactor for surfaceLevel 0 too small");
         return new Factors(distFactor, surfaceCat);

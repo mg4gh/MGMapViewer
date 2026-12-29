@@ -2,6 +2,8 @@ package mg.mgmap.activity.mgmap.features.routing;
 
 import static mg.mgmap.activity.mgmap.features.routing.profile.ProfileUtil.getFloatFrictionBasedVelocity;
 
+import androidx.annotation.NonNull;
+
 import mg.mgmap.activity.mgmap.features.routing.profile.ProfileUtil;
 import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.CubicSpline;
 import mg.mgmap.activity.mgmap.features.routing.profile.IfSplineProfileContext;
@@ -151,6 +153,7 @@ public class TestContextTreckingBike implements IfSplineProfileContext {
     }
 
 
+    @NonNull
     public String toString(){
         return "Trekking Bike";
     }

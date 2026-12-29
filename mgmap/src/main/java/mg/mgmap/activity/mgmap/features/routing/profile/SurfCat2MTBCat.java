@@ -9,8 +9,8 @@ public class SurfCat2MTBCat {
     public final int maxScUp = maxSL+1+maxUp +1;         // maximum number of factors depending on the surfaced category for uphill calculation
     public final int maxScUpExt = maxScUp + maxDn+1;
 
-    public int maxScUpDn = maxSL + 1 + (maxUptoDn+1)*(maxDn+1); // all surface categories including those ones without any mtb classification and those ones with up and down classification
-    public int maxSurfaceCat = maxScUpDn + maxDn + 1 ; // includes on top those ones, which have only downhill classification
+    public int maxScUpDn = maxSL + 1 + (maxUptoDn+1)*(maxDn+1); // all surface categories including those without any mtb classification and those with up and down classification
+    public int maxSurfaceCat = maxScUpDn + maxDn + 1 ; // includes on top those, which have only downhill classification
  // slope which all profiles use
 
 
@@ -19,7 +19,7 @@ public class SurfCat2MTBCat {
        -the first few ones (SurfaceCat < maxSL ) where there is no mtb classification neither up nor down available.
         In this range the surfaceCat is equal to the surfaceLevel, which starts with very smooth big asphalt streets and ends with trails(path) without any mtb classification.
        -than all values for those where both a down and up classification is available ( maxSL <= SurfaceCat <= maxCatUpDn ).
-        SurfaceCat is calculated by the difference of up minus down. However the difference is limited to 3 levels ( E.g. for MtbDn = 1 1<=MtbUp<=4 ) and each combination is represented
+        SurfaceCat is calculated by the difference of up minus down. However, the difference is limited to 3 levels ( E.g. for MtbDn = 1 1<=MtbUp<=4 ) and each combination is represented
         by one SurfaceCat
         -last but not least all values where only down classification is given ( maxCatUpDn < SurfaceCat <= maxSurfaceCat ). Here one surfaceCat is reserved for each MtbDn
      */
