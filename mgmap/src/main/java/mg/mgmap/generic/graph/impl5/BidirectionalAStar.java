@@ -143,7 +143,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             }
 
             byte nodeBorder = graphTile.getNdBorder(nodeIdx);
-            if (preNodeRelax(graphTile.tileIdx, nodeBorder)) { // add lazy expansion of GGraphMulti
+            if (preNodeRelax(graphTile.tileIdx, nodeBorder)) { // lazy expansion of DGraphMulti
                 mgLog.i("exit performAlgo rc=4 low memory");
                 rc = 4;
                 break;
@@ -237,14 +237,12 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     bestReverseHeuristicTileIdx = ref.tileIdx;
                     bestReverseHeuristicNodeIdx = nodeIdx;
                     bestReverseHeuristicValue = ref.getHeuristic();
-//                    mgLog.d(String.format(Locale.ENGLISH, "bestReverseHeuristicValue=%.4f %s",bestReverseHeuristicValue, bestReverseHeuristicNode));
                 }
             } else {
                 if ((ref.tileIdx != source.tileIdx) && (ref.getHeuristic() < bestHeuristicValue)){
                     bestHeuristicTileIdx = ref.tileIdx;
                     bestHeuristicNodeIdx = nodeIdx;
                     bestHeuristicValue = ref.getHeuristic();
-//                    mgLog.d(String.format(Locale.ENGLISH, "bestHeuristicValue=%.4f %s",bestHeuristicValue, bestHeuristicNode));
                 }
             }
 
@@ -325,6 +323,12 @@ public class BidirectionalAStar extends DGraphAlgorithm {
         return h;
     }
 
+    /**
+     * @baseTileIdx+baseNodeIdx specify the matchNode (or bestHeuristicNode), from where the path shell be taken
+     * @reverse gives the direction
+     * @approachModel gives the abortion criteria
+     * @calcDuration is done only for matchNode, not for (temporary) bestPath
+     */
     @SuppressWarnings({"ConstantValue"})
     public MultiPointModelImpl getPath(int baseTileIdx, int baseNodeIdx, boolean reverse, DApproach approachModel, boolean calcDuration){
         MultiPointModelImpl path = new MultiPointModelImpl();
@@ -336,7 +340,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
             DGraphTile graphTile;
             int neighbourIdx;
             if (reverse){
-                while (true){
+                while (true){ // for reverse direction we go from matchNode+1 to the taget
                     graphTile = graph.dGraphTileFactory.getDGraphTile(node.tileIdx);
                     int refIdx = graphTile.getNdRef(node.nodeIdx, reverse);
                     neighbourIdx = graphTile.isNdSettled(node.nodeIdx,reverse)?refIdx:DGraphTile.eRefs[refIdx].neighbourIdx;
@@ -357,7 +361,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                 path.addPoint( target );
 
             } else { // none reverse
-                while (true){
+                while (true){ // for the none reverse direction we go backwards from the matchNode to the source
                     graphTile = graph.dGraphTileFactory.getDGraphTile(node.tileIdx);
                     int refIdx = graphTile.getNdRef(node.nodeIdx, reverse);
                     neighbourIdx = graphTile.isNdSettled(node.nodeIdx,reverse)?refIdx:DGraphTile.eRefs[refIdx].neighbourIdx;

@@ -26,6 +26,7 @@ import mg.mgmap.generic.util.basic.MGLog;
 
 /**
  * Realisation of a graph based on multiple tiles (GGraphTile) objects.
+ * This graph is only used for one search with a BidirectionalAStar instance.
  */
 
 public class DGraphMulti implements Graph {
@@ -49,12 +50,13 @@ public class DGraphMulti implements Graph {
         return useCnt;
     }
 
+    /** used for calculation of turningInstruction */
     @Override
     public ArrayList<PointModel> getNeighbours(PointModel pointModel, ArrayList<PointModel> neighbourPoints) {
         return getNeighbours(pointModel, neighbourPoints, true);
     }
 
-    public ArrayList<PointModel> getNeighbours(PointModel pointModel, ArrayList<PointModel> neighbourPoints, boolean traverseBorder) {
+    private ArrayList<PointModel> getNeighbours(PointModel pointModel, ArrayList<PointModel> neighbourPoints, boolean traverseBorder) {
         if (pointModel instanceof DNode dNode){
             DGraphTile dGraphTile = dGraphTileFactory.getDGraphTile(dNode.tileIdx);
             for (int neighbourIdx = dGraphTile.getNdNeighbourIdx(dNode.nodeIdx); neighbourIdx != -1; neighbourIdx = dGraphTile.getNbNextNeighbourIdx(neighbourIdx)){
@@ -67,7 +69,7 @@ public class DGraphMulti implements Graph {
                     DNode neighbourNode = neighbourGraphTile.getNode(dGraphTile.getNbNeighbourNodeIdx(neighbourIdx));
                     if (distance > 0){
                         neighbourPoints.add(neighbourNode);
-                    } else { // distance == 0 ==> neighbourPoint is identical
+                    } else { // (distance == 0) ==> neighbourPoint is identical
                         if (traverseBorder){
                             getNeighbours(neighbourNode, neighbourPoints, false);
                         }
@@ -79,7 +81,7 @@ public class DGraphMulti implements Graph {
     }
 
 
-        // return true, if graph changed
+    // return true, if additional tile was loaded (not just from in memory cache)
     boolean preNodeRelax(int tileIdx, byte border){
         boolean changed = false;
         if (border != 0){ // add lazy expansion of GGraphMulti
@@ -91,7 +93,7 @@ public class DGraphMulti implements Graph {
         return changed;
     }
 
-    // Returns true, if graph is extended
+    // Returns true, if additional tile was loaded (not just from in memory cache)
     private boolean loadDGraphTileNeighbour(int tileIdx, byte nodeBorder, byte border){
         boolean bRes = false;
         if ( (nodeBorder & border) != 0 ) { // OK, this border is relevant for given node
@@ -123,11 +125,13 @@ public class DGraphMulti implements Graph {
 
     @Override
     public ArrayList<PointModel> segmentNodes(ApproachModel approachModel) {
+        // This operation is only supported from DGraphTile Objects
         return null;
     }
 
     @Override
     public String getRefDetails(PointModel node) {
+        // This operation is only supported from DGraphTile Objects
         return "";
     }
 

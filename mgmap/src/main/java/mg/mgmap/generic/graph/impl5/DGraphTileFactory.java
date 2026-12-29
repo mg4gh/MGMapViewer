@@ -274,7 +274,7 @@ public class DGraphTileFactory implements GraphFactory {
     public DGraphTile getDGraphTile(int tileX, int tileY, boolean load){
         DGraphTile dGraphTile = tileCache.get(tileX, tileY);
         if (load && (dGraphTile == null)){
-            synchronized (this){  // prevent parallel access from routing thread and FSGraphDetails
+            synchronized (this){  // prevent parallel access (from routing thread and FSGraphDetails, or FSMarker for calcApproach)
                 dGraphTile = tileCache.get(tileX, tileY); // check, if tile is meanwhile in cache
                 if (dGraphTile == null) {
                     Tile tile = new Tile(tileX, tileY, zoomLevel, tileSize);

@@ -37,17 +37,19 @@ public class DGraphTile implements Graph {
 
     static int NODE_SIZE = 20;
 
-    static int ND_LA_OFFSET = 0;
-    static int ND_LO_OFFSET = 2;
-    static int ND_ELE_OFFSET = 4;
+    static int ND_LA_OFFSET = 0;        // delta latitude to tile min latitude (in microdegree) (use short)
+    static int ND_LO_OFFSET = 2;        // delta longitude to tile min latitude (in microdegree)
+    static int ND_ELE_OFFSET = 4;       // elevation as float
     @SuppressWarnings("unused")
-    static int ND_ELEACC_OFFSET = 8;
+    static int ND_ELEACC_OFFSET = 8;    // elevation accuracy as short (in 1 / PointModelUtile.ELE_FACTOR)
+    // contains a subtile index list for latitude and index list for longitude - each SUBTILE_STEPS long; describes a bounding box containing point and all its neighbour points
+    // these subtile information speed up approach search dramatically
     static int ND_SUBTILE_OFFSET = 10;
-    static int ND_BORDER_OFFSET = 12;
-    static int ND_FLAGS_OFFSET = 13;
-    static int ND_NEIGHBOUR_OFFSET = 14;
-    static int ND_FW_REF_OFFSET = 16;
-    static int ND_RV_REF_OFFSET = 18;
+    static int ND_BORDER_OFFSET = 12;   // border information of a point (as a byte)
+    static int ND_FLAGS_OFFSET = 13;    // Flags for validity, smoothing (only used during setup), settled information, just one neighbour (easy exclude dead ends)
+    static int ND_NEIGHBOUR_OFFSET = 14;// Index of first neighbour (stored as unsigned short)
+    static int ND_FW_REF_OFFSET = 16;   // forward NodeRef - either an index to eRefs (which means to a DNodeRef) or (if the node is settled in fw direction) a neighbour index in this DGrapghTile object
+    static int ND_RV_REF_OFFSET = 18;   // backward NodeRef - either an index to eRefs (which means to a DNodeRef) or (if the node is settled in bw direction) a neighbour index in this DGrapghTile object
 
     static byte ND_FLAG_VALID = 0x01;
     static byte ND_FLAG_FIX = 0x02;
@@ -161,7 +163,9 @@ public class DGraphTile implements Graph {
     }
 
     static short floatEleAccToShort(float eleAcc){
-        return (eleAcc==PointModel.NO_ACC)?-1:(short)(eleAcc * PointModelUtil.ELE_FACTOR);
+        if (eleAcc == PointModel.NO_ACC) return -1; // NO_ACC is coded here with -1
+        eleAcc = Math.max(0, Math.min(Short.MAX_VALUE / PointModelUtil.ELE_FACTOR, eleAcc));
+        return (short)(eleAcc * PointModelUtil.ELE_FACTOR);
     }
     static float shortEleAccToFloat(short eleAcc){
         return (eleAcc==-1)?PointModel.NO_ACC:eleAcc / PointModelUtil.ELE_FACTOR;
@@ -179,16 +183,16 @@ public class DGraphTile implements Graph {
     /* ******************************************************************************************** */
 
     static int NEIGHBOUR_SIZE = 20;
-    static int NEIGHBOURS_FOR_FIX_GRAPH = 4;
+    static int NEIGHBOURS_FOR_FIX_GRAPH = 4;        // Reserve additional space for neighbours during fix graph phase
 
-    static int NB_NEIGHBOUR_NODE_OFFSET = 0;
-    static int NB_NEXT_NEIGHBOUR_OFFSET = 2;
-    static int NB_WAY_ATTRIBUTES_OFFSET = 4;
-    static int NB_BORDER_OFFSET = 6;
-    static int NB_FLAGS_OFFSET = 7;
-    static int NB_DISTANCE_OFFSET = 8;
-    static int NB_VERT_DISTANCE_OFFSET = 12;
-    static int NB_COST_OFFSET = 16;
+    static int NB_NEIGHBOUR_NODE_OFFSET = 0;        // index of neighbour node (unsigned short)
+    static int NB_NEXT_NEIGHBOUR_OFFSET = 2;        // index of next neighbour (unsigned short)
+    static int NB_WAY_ATTRIBUTES_OFFSET = 4;        // index of way attributes (to wayAttributesList)
+    static int NB_BORDER_OFFSET = 6;                // border information of this neighbour
+    static int NB_FLAGS_OFFSET = 7;                 // flags for validity and primary direction
+    static int NB_DISTANCE_OFFSET = 8;              // distance as a float
+    static int NB_VERT_DISTANCE_OFFSET = 12;        // vertical distance as a float
+    static int NB_COST_OFFSET = 16;                 // cost as a float (or -1, if not yet calculated)
 
     static byte NB_FLAG_VALID = 0x01;
     static byte NB_FLAG_PRIMARY_DIRECTION = 0x02;
@@ -262,10 +266,12 @@ public class DGraphTile implements Graph {
 
     public enum State { INITIAL, INIT_FROM_SCRATCH, INIT_FROM_PERSISTENT_CACHE, FILLED, REFILLED, DESTROYED}
 
-    static ExDNode[] eNodes = null;
-    static ExDNeighbour[] eNeighbours = null;
+    // these static arrays are used during DGraphTile setup. Since they are static, they can be reused for multiple tiles - on the other hand this requires to prevent parallel access.
+    // This is given due to serialisation in DGraphTileFactory.getDGraphTile().
+    static ExDNode[] eNodes = null;             // filled on demand
+    static ExDNeighbour[] eNeighbours = null;   // filled on demand
     static int nextFreeERefIdx = 0;
-    static DNodeRef[] eRefs = null;
+    static DNodeRef[] eRefs = null;             // prefilled fully - used round-robin during BidirectionalAStar.performAlgo()
 
     static synchronized void initStatics(){
         if (eNodes == null) eNodes = new ExDNode[Config.MAX_NODE_CNT]; // nodes instances created on demand
@@ -287,35 +293,38 @@ public class DGraphTile implements Graph {
     final int tileIdx;
     final BBox bBox;
     final int minLa,minLo,maxLa,maxLo;
-    final short stepLa, stepLo;
+    final short stepLa, stepLo; // for subtile calculation
 
     private final ArrayList<MultiPointModel> rawWays = new ArrayList<>();
     final ArrayList<WayAttributs> wayAttributesList = new ArrayList<>();
-    int initialNodeCnt; // number of nodes after setup from WayProvider  - no approach node
-    int maxNodeCnt;
-    ByteBuffer nodesBuffer;
-    ByteBuffer nodesBufferClone;
-    int initialNeighbourCnt; // number of neighbours after setup from WayProvider  - no approach neighbours, no tile connect neighbours
-    int maxNeighbourCnt;
-    ByteBuffer neighboursBuffer;
-    ByteBuffer neighboursBufferClone;
-    int borderNodeCnt = 0;
+    int initialNodeCnt; // number of nodes after setup from WayProvider
+    int maxNodeCnt; // since approach nodes no loanger added to the graph, it is identical to initialNodeCnt
+    ByteBuffer nodesBuffer; // mainly for use by routing thread (exceptionally during load from persistent cache also from other threads)
+    ByteBuffer nodesBufferClone; // used from DGraphAlgorithm worker thread for bestPath calculation
+    int initialNeighbourCnt; // number of neighbours after setup from WayProvider
+    int maxNeighbourCnt; // initial neighbour number + neighbours for fix graph + neighbours for tile interconnect (estimated value)
+    ByteBuffer neighboursBuffer; // mainly for use by routing thread (exceptionally during load from persistent cache also from other threads)
+    ByteBuffer neighboursBufferClone;  // used from DGraphAlgorithm worker thread for bestPath calculation
+    int borderNodeCnt = 0; // number of border nodes - used to estimate necessary interconnect neighbours and thus maxNeighbourCnt
 
-    TreeMap<ExDNode, ExDNode> initialNodeMap = new TreeMap<>();
+    // TODO Make this map also static???
+    TreeMap<ExDNode, ExDNode> initialNodeMap = new TreeMap<>(); // sorted map of nodes - used only during setup
 
+    // References to neighbour tiles (set while tile is in in-memory cache)
     final DGraphTile[] neighbourTiles = new DGraphTile[Border.BORDER_NODE_WEST+1];//use BORDER constants as index, although some entries stay always null
+    // flags that indicate which interconnect neighbours are already added
     byte neighbourConnected = 0; // if e.g. neighbours on BORDER_NODE_WEST are added, then this bit is set in neighbourConnected
 
-    boolean graphModified = false; // will be set when on initial load and on connect with a neighbour tile
-    boolean used = false;
+    boolean graphModified = false; // will be set on initial load and on connect with a neighbour tile - used to know, if putting to persistent cache makes sense
+    boolean used = false; // true, if it is part of a DGraphMulti
     State state = State.INITIAL;
-    NativeBuffer naBuNodes = null;
-    NativeBuffer naBuNeighbours = null;
+    NativeBuffer naBuNodes = null; // base native buffer for nodeBuffer
+    NativeBuffer naBuNeighbours = null; // base native buffer for neighbourBuffer
 
-    private final WriteablePointModel clipRes = new WriteablePointModelImpl();
+    private final WriteablePointModel clipRes = new WriteablePointModelImpl(); // pre allocated model for clip result
     long setupStartNanos;
     long accessTime = 0; // used for cache
-    HashMap <Long, Short> waValueIndexMap = null;
+    HashMap <Long, Short> waValueIndexMap = null; // HashMap  waValue -> Index in wayAttributesList
     short wayIdx = 0; // raw Idx of way in tile - different from wayAttributesIdx
 
     public DGraphTile(Tile tile, ElevationProvider elevationProvider, AlgorithmStatistics statistics, double smoothingDistance){
@@ -372,7 +381,9 @@ public class DGraphTile implements Graph {
             lat1 = clipRes.getLat();
             lon1 = clipRes.getLon();
             if (bBox.contains(lat1, lon1) && bBox.contains(lat2, lon2)){
-                addSegment(wayAttributesIdx, wayIdx, lat1, lon1 ,lat2, lon2);
+                ExDNode node1 = getAddNode( lat1, lon1);
+                ExDNode node2 = getAddNode( lat2, lon2);
+                addSegment(wayAttributesIdx, wayIdx, node1, node2);
             }
         }
         wayIdx++;
@@ -417,12 +428,7 @@ public class DGraphTile implements Graph {
         statistics.setupNanos += (System.nanoTime() - setupStartNanos);
     }
 
-    void addSegment(short wayAttributesIdx, short wayIdx, double lat1, double long1, double lat2, double long2){
-        ExDNode node1 = getAddNode( lat1, long1);
-        ExDNode node2 = getAddNode( lat2, long2);
-        addSegment(wayAttributesIdx, wayIdx, node1, node2);
-    }
-
+    /** Get ExDNode object for given latitude,longitude - either already existing one, or (if not yet existing) a new one */
     ExDNode getAddNode(double latitude, double longitude){
         int la = LaLo.d2md(latitude);
         int lo = LaLo.d2md(longitude);
@@ -446,7 +452,9 @@ public class DGraphTile implements Graph {
         }
     }
 
-    void addSegment(short wayAttributesIdx, short wayIdx, ExDNode node1, ExDNode node2){  // during init phase
+    /** Used during init phase (mainly while addLatLongs + eventually during fix).
+        This method is NOT used for the interconnect of tiles - this is done by the DTileConnector. */
+    void addSegment(short wayAttributesIdx, short wayIdx, ExDNode node1, ExDNode node2){  //
         int expectedNeighbourIdx = initialNeighbourCnt;
         if (eNeighbours[expectedNeighbourIdx] == null) {
             eNeighbours[expectedNeighbourIdx] = new ExDNeighbour(expectedNeighbourIdx);
@@ -465,7 +473,7 @@ public class DGraphTile implements Graph {
         initialNeighbourCnt += 2;
     }
 
-
+    /** calculation of subtile values for all nodes */
     void setSubtiles(){
         for (int idx=0; idx<initialNodeCnt; idx++){
             ExDNode node = eNodes[idx];
@@ -495,6 +503,11 @@ public class DGraphTile implements Graph {
         }
     }
 
+    /** Without this fix graph procedure the routing will fail to find certain paths. So e.g., on the map it looks like a T-crossroad, but
+     * in the data only two ends are connected and the third ends a few microdegrees beside. So usually these points can be combined to one point (default).
+     * This makes sense, since a microdegree represents roughly 10cm, so e.g. if one way ends at one point and the other way ends 3 microdegrees way, then this
+     * is roughly 30cm away, and you will be able to continue your path on the other way.<br/>
+     * Exceptions are border points that may not be moved away, since tile interconnect will not work otherwise. If necessary, such border points can be interconnected. */
     void fixGraph(){
         if (initialNodeCnt == 0) return;
         long startNanos = System.nanoTime();
@@ -502,7 +515,7 @@ public class DGraphTile implements Graph {
         int loThreshold = LaLo.d2md( PointModelUtil.longitudeDistance(Config.CONNECT_THRESHOLD_METER, tile.getBoundingBox().getCenterPoint().getLatitude()) );
 
         ExDNode iNode = null;
-        while ( (iNode = (iNode==null)?initialNodeMap.firstKey():initialNodeMap.higherKey(iNode)) != null){
+        while ( (iNode = (iNode==null)?initialNodeMap.firstKey():initialNodeMap.higherKey(iNode)) != null){ // use the sorted map of nodes
 
             if (iNode.flags == 0) continue; // iNode is invalid, take next
 
@@ -511,7 +524,7 @@ public class DGraphTile implements Graph {
                 if (nNode.flags == 0) continue; // nNode is invalid, take next
 
                 assert (nNode.dla >= iNode.dla);
-                if ((nNode.dla-iNode.dla) > laThreshold) break;
+                if ((nNode.dla-iNode.dla) > laThreshold) break; // due to the sorting further nodes wil have even a higher delta in the latitude
                 if (Math.abs(nNode.dlo-iNode.dlo) > loThreshold) continue;
                 if (PointModelUtil.distance(iNode, nNode) > Config.CONNECT_THRESHOLD_METER) continue;
                 if (checkCommonWay(iNode, nNode)) continue; // points on the same way should not be connected
@@ -604,6 +617,7 @@ public class DGraphTile implements Graph {
         return "DGraphTile-("+tile.tileX+","+tile.tileY+") "+tileIdx;
     }
 
+    /** Only used by FSGraphDetails - but there it is very useful */
     @Override
     public ArrayList<PointModel> segmentNodes(ApproachModel approachModel) {
         ArrayList<PointModel> resList = new ArrayList<>();
@@ -640,16 +654,18 @@ public class DGraphTile implements Graph {
         return bBox;
     }
 
+    // TODO This method should be dropped - nodeRefs are no longer available after end of routing, especially when tile is saved to persistent cache and for this purpose the nodeRefs are reset.
     @Override
     public String getRefDetails(PointModel node) {
         return "";
     }
 
     @Override
-    public ArrayList<PointModel> getNeighbours(PointModel pointModel, ArrayList<PointModel> resList) {
+    public ArrayList<PointModel> getNeighbours(PointModel pointModel, ArrayList<PointModel> resList) { // this method is only supported by the DGraphMulti
         throw new UnsupportedOperationException();
     }
 
+    /** Used during relaxing of border nodes to setup the nodeRef with its path back */
     int findNeighbourIdx(int nodeIdx, byte border, int neighbourNodeIdx) {
         int neighbourIdx = getNdNeighbourIdx(nodeIdx);
         while (neighbourIdx != -1) {
@@ -663,6 +679,12 @@ public class DGraphTile implements Graph {
         return -1;
     }
 
+    /** Provide best approach as far as possible for this DGraphTile.
+     * @param pos - given position to search approach for
+     * @param bestApproach - best approach found so far
+     * @param pmTempApproach - pre allocated Approach object for calculation (avoid generation of objects here)
+     * @param closeThreshold - maximum distance for approach
+     */
     void bestApproach(PointModel pos, DApproach bestApproach, WriteablePointModel pmTempApproach, int closeThreshold) {
         double closeDeltaLat = PointModelUtil.latitudeDistance(closeThreshold);
         double closeDeltaLon = PointModelUtil.longitudeDistance(closeThreshold, pos.getLat());
@@ -679,7 +701,7 @@ public class DGraphTile implements Graph {
             short subtile = getNdSubtiles(nodeIdx);
             int subtileLaIdxs = subtile >> 8;
             int subtileLoIdxs = subtile & 0xff;
-            if ( ((subtileLaIdxs & laIdxs) == 0) || ((subtileLoIdxs & loIdxs) == 0) ) continue;
+            if ( ((subtileLaIdxs & laIdxs) == 0) || ((subtileLoIdxs & loIdxs) == 0) ) continue; // no overlap between point area (with its neighbours) and approach area (pos with close search area around)
              // don't need to check if node is valid, since subtile value for invalid nodes is 0
             int neighbourIdx = getNdNeighbourIdx(nodeIdx);
             double nodeLat = getNdLat(nodeIdx);
@@ -774,8 +796,6 @@ public class DGraphTile implements Graph {
         // Iterate over FIX nodes
         ArrayList<ExDNeighbour> smoothList = new ArrayList<>(); // contains neighbourIdx values that point to Nodes that are on the VISITING process
         for (ExDNode node = initialNodeMap.firstKey(); node != null; node = initialNodeMap.higherKey(node)){
-//        for (short nodeIdx=0; nodeIdx<initialNodeCnt; nodeIdx++){ // iterate over all nodes
-//            ExDNode node = eNodes[nodeIdx];
             if (node.hasFlags(ND_FLAG_VALID, ND_FLAG_FIX)){ // node is valid and fix
                 ExDNeighbour aNeighbour = null;
                 while ( (aNeighbour = (aNeighbour==null)?node.neighbour:aNeighbour.nextNeighbour) != null){
@@ -846,7 +866,7 @@ public class DGraphTile implements Graph {
                         float startHeight = smoothList.get(startIdx).neighbourNode.getEle();
                         float endHeight = smoothList.get(endIdx).neighbourNode.getEle();
 
-                        // now to the real smoothing for this segment of the smoothList
+                        // now do the real smoothing for this segment of the smoothList
                         endIdx = startIdx + 1;
                         double distance = 0;
                         while (true) {
@@ -866,7 +886,6 @@ public class DGraphTile implements Graph {
                         startIdx = endIdx;
                     }
 
-//                    neighbour = nextNeighbour;
                 } // while (neighbourIdx != -1){ // ... and iterate over all its neighbours
             } // if node is valid and fix
         } // for (short nodeIdx=0; nodeIdx<initialNodeCnt; nodeIdx++){ // iterate over all nodes
@@ -911,28 +930,13 @@ public class DGraphTile implements Graph {
         return rawWays;
     }
 
-//    String dump(){
-//        StringBuilder sb = new StringBuilder();
-//        sb.append(this).append("\n");
-//        sb.append("  BORDER_NODE_SOUTH: ").append(neighbourTiles[Border.BORDER_NODE_SOUTH]).append("\n");
-//        sb.append("  BORDER_NODE_EAST: ").append(neighbourTiles[Border.BORDER_NODE_EAST]).append("\n");
-//        sb.append("  BORDER_NODE_NORTH: ").append(neighbourTiles[Border.BORDER_NODE_NORTH]).append("\n");
-//        sb.append("  BORDER_NODE_WEST: ").append(neighbourTiles[Border.BORDER_NODE_WEST]).append("\n");
-//        for (short i=0; i<maxNodeCnt; i++){
-//            sb.append(nodeToString(i)).append("\n");
-//            if (nodeRefs[0][i] != null) sb.append("  ").append(nodeRefs[0][i].toString()).append("\n");
-//            if (nodeRefs[1][i] != null) sb.append("  ").append(nodeRefs[1][i].toString()).append("\n");
-//        }
-//        for (short i=0; i<maxNeighbourCnt; i++){
-//            sb.append(neighbourToString(i)).append("\n");
-//        }
-//        return sb.toString();
-//    }
-
     synchronized void setUsed(boolean used){
         this.used = used;
     }
 
+    /** Since during the setupFinished the native buffers for nodes and neighbours are allocated,
+     * we need to free them at the end  of the usage of this object.
+     */
     public void destroy(){
         if (!state.equals(State.DESTROYED)){
             state = State.DESTROYED;
