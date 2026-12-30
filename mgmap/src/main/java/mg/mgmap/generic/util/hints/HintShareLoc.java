@@ -13,10 +13,7 @@ import androidx.annotation.NonNull;
 
 import java.lang.invoke.MethodHandles;
 
-import mg.mgmap.BuildConfig;
 import mg.mgmap.R;
-import mg.mgmap.activity.mgmap.MGMapActivity;
-import mg.mgmap.generic.util.Pref;
 import mg.mgmap.generic.util.basic.MGLog;
 
 public class HintShareLoc extends AbstractHint{
@@ -24,7 +21,7 @@ public class HintShareLoc extends AbstractHint{
     private static final MGLog mgLog = new MGLog(MethodHandles.lookup().lookupClass().getName());
 
     public HintShareLoc(Activity activity){
-        super(activity, R.string.hintVersion);
+        super(activity, R.string.hintShareLoc);
         title = "Share Location - Attention!";
         allowAbort = true;
         showAlways = true;
@@ -41,7 +38,7 @@ public class HintShareLoc extends AbstractHint{
                 Check also the privacy information.
 
                 """;
-
+        mgLog.d("created");
     }
 
     public String getHeadline() {

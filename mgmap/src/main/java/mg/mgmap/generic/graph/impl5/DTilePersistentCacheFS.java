@@ -22,6 +22,8 @@ import mg.mgmap.generic.util.basic.MGLog;
 
 /** Store main content of a tile in a persistent way, especially:
  * - MetaData (32byte):
+ *   - magic (short - 0xAFFE)
+ *   - version (short)
  *   - tileY (short)
  *   - tileX (short)
  *   - initialNodeCnt (int)
@@ -29,7 +31,7 @@ import mg.mgmap.generic.util.basic.MGLog;
  *   - initialNeighbourCnt (int)
  *   - maxNeighbourCnt (int)
  *   - numberOfWayAttributes (int)
- *   - neighbourConnected (byte) (stored as long - to have proper alignment of further values)
+ *   - neighbourConnected (byte) (stored as int - to have proper alignment of further values)
  * - Mapping wayAttributesIdx (short) -> waValue (long)
  *   - waValues (long) (size: numberOfWayAttributeMappings * 8)
  * - nodesBuffer (size: maxNodeCnt * NODE_SIZE)
@@ -40,6 +42,8 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
     private static final MGLog mgLog = new MGLog(MethodHandles.lookup().lookupClass().getName());
 
     static final short HEADER_SIZE = 32;
+    static final short MAGIC = (short)0xAFFE;
+    static final short FILE_VERSION = 1;
 
     File cacheDir = null;
 
@@ -108,6 +112,8 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             int numWayAttributes = tile.wayAttributesList.size();
             int headerBufSize = HEADER_SIZE + 8*numWayAttributes;
             ByteBuffer buf = ByteBuffer.allocate(HEADER_SIZE + 8*numWayAttributes);
+            buf.putShort(MAGIC);
+            buf.putShort(FILE_VERSION);
             buf.putShort((short)tile.tile.tileY);
             buf.putShort((short)tile.tile.tileX);
             buf.putInt(tile.initialNodeCnt);
@@ -115,7 +121,7 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             buf.putInt(tile.initialNeighbourCnt);
             buf.putInt(tile.maxNeighbourCnt);
             buf.putInt(numWayAttributes);
-            buf.putLong(tile.neighbourConnected); // use long to have proper alignment
+            buf.putInt(tile.neighbourConnected); // use long to have proper alignment
 
             for (WayAttributs wa : tile.wayAttributesList){
                 buf.putLong(wa.getWaValue());
@@ -179,6 +185,10 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             }
 
             headerBuf.flip();
+            short magic = headerBuf.getShort();
+            if (MAGIC != magic) throw new IOException(String.format("Unexpected magic value: 0x%04X",magic));
+            short fileVersion = headerBuf.getShort();
+            if (FILE_VERSION != fileVersion) throw new IOException("Unexpected FILE_VERSION: "+fileVersion);
             short tileY = headerBuf.getShort(); assert (tileY == tile.tile.tileY);
             short tileX = headerBuf.getShort(); assert (tileX == tile.tile.tileX);
             tile.initialNodeCnt = headerBuf.getInt();
@@ -186,7 +196,7 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             tile.initialNeighbourCnt = headerBuf.getInt();
             tile.maxNeighbourCnt = headerBuf.getInt();
             int numberOfWayAttributes = headerBuf.getInt();
-            tile.neighbourConnected = (byte)headerBuf.getLong();
+            tile.neighbourConnected = (byte)headerBuf.getInt();
 
 
             ByteBuffer waValuesBuffer = ByteBuffer.allocate(numberOfWayAttributes * 8);
@@ -226,7 +236,7 @@ public class DTilePersistentCacheFS implements DTilePersistentCache{
             tile.state = DGraphTile.State.REFILLED;
             return true;
         } catch (Exception e){
-            mgLog.e(e);
+            mgLog.e(e.getMessage());
             if (e instanceof IOException){
                 try {
                     boolean res = fTile.delete();
