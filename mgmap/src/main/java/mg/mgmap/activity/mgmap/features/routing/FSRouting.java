@@ -214,10 +214,10 @@ public class FSRouting extends FeatureService {
         addDefinedRoutingProfile(prefCache, new MTB_K3S1(getRoutingProfilePowerPercent("MTB_K3S1")), false);
         addDefinedRoutingProfile(prefCache, new MTB_K3S2(getRoutingProfilePowerPercent("MTB_K3S2")), false);
         addDefinedRoutingProfile(prefCache, new TrekkingBike(getRoutingProfilePowerPercent("TrekkingBike")), true);
-        addDefinedRoutingProfile(prefCache, new Hiking_old(), false);
+/*        addDefinedRoutingProfile(prefCache, new Hiking_old(), false);
         addDefinedRoutingProfile(prefCache, new MTB_K1S1_2F(), false);
         addDefinedRoutingProfile(prefCache, new MTB_K2S2_2F(), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K3S3_2F(), false);
+        addDefinedRoutingProfile(prefCache, new MTB_K3S3_2F(), false);*/
 
         prefRoutingProfileId.addObserver(evt -> {
             String id = prefRoutingProfileId.getValue();
