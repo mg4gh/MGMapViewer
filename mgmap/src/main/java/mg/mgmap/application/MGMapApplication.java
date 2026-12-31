@@ -147,7 +147,6 @@ public class MGMapApplication extends Application {
         System.out.println("****************************************** MGMapViewer Application start!!!! ******************************************");
         System.out.println("***********************************************************************************************************************");
         super.onCreate();
-
         MGLog.logConfig.put("mg.mgmap", BuildConfig.DEBUG? MGLog.Level.DEBUG:MGLog.Level.INFO);
 //        MGLog.logConfig.put("mg.mgmap.test.TestControl", MGLog.Level.VERBOSE);
 //        MGLog.logConfig.put("mg.mgmap.activity.mgmap.MultiMapDataStore", MGLog.Level.VERBOSE);
@@ -641,10 +640,13 @@ public class MGMapApplication extends Application {
                 prefCache.get(R.string.preferences_smoothing4routing_key, true).setValue(true);
                 prefCache.get(R.string.preferences_routingProfile_key, true).setValue(true);
                 prefCache.get(R.string.preferences_display_show_km_key, true).setValue(true);
+            } else if (version.getValue() == 51){ // defaults change with version code 34
+                prefCache.get("prefUseBicubicInterpolation", true).setValue(true);
+                prefCache.get("prefUseBicubicSplineInterpolation", true).setValue(true);
+                prefCache.get("prefSmoothingDistance", "12").setValue("12");
             }
         }
     }
-
 
 
 

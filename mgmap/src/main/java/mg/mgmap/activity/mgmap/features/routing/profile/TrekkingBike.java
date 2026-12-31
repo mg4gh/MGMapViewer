@@ -6,12 +6,16 @@ import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
 public class TrekkingBike extends RoutingProfile {
+    public TrekkingBike( int powerPercent ) {
+        super(new CostCalcSplineProfile( new SplineProfileContextTrekkingBike(powerPercent) ));
+    }
+
     public TrekkingBike( ) {
-        super(new CostCalcSplineProfileTreckingBike( ));
+        this(100);
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {
-        return new CostCalcSplineTreckingBike(wayAttributs, (CostCalcSplineProfileTreckingBike) profileCalculator);
+        return new CostCalcSplineTrekkingBike(wayAttributs, (CostCalcSplineProfile) profileCalculator);
     }
 
 

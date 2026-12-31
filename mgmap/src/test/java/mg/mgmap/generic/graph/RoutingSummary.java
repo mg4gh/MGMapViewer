@@ -28,6 +28,11 @@ public class RoutingSummary {
         this.rc = rc;
     }
 
+    public double getCost(){
+        return cost;
+    }
+    public MultiPointModel getMpm() { return mpm; };
+
     @NonNull
     @Override
     public String toString() {

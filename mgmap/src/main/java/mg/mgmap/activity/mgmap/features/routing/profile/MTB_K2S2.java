@@ -6,15 +6,18 @@ import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 import mg.mgmap.generic.graph.WayAttributs;
 
 public class MTB_K2S2 extends RoutingProfile {
-    public MTB_K2S2( ) {
-        super(new CostCalculatorTwoPieceFunc((short)2.0,  (short)2, (short)1));
-    }
 
+    public MTB_K2S2(int powerPercent ) {
+        super(new CostCalcSplineProfile( new SplineProfileContextMTB(200,200, powerPercent) ));
+    }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {
-        return new CostCalculatorMTB(wayAttributs, (CostCalculatorTwoPieceFunc) profileCalculator); //0.0,0.0,0.7,0.0,0.7,0.0);
+        return new CostCalcSplineMTB(wayAttributs, (CostCalcSplineProfile) profileCalculator);
     }
 
+    public MTB_K2S2( ) {
+        this(100);
+    }
 
     @Override
     public int getIconIdActive() {

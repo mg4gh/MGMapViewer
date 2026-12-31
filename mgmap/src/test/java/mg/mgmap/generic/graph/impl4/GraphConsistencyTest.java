@@ -30,7 +30,7 @@ import mg.mgmap.generic.util.basic.MGLog;
 
 @FixMethodOrder(MethodSorters.DEFAULT)
 public class GraphConsistencyTest {
-    RoutingProfile rp = new TrekkingBike();
+    RoutingProfile rp = new TrekkingBike(100);
 
 
     @Test

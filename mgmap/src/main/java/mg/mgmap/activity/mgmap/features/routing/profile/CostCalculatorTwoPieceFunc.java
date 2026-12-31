@@ -7,6 +7,7 @@ import android.util.Log;
 import java.lang.invoke.MethodHandles;
 
 import mg.mgmap.activity.mgmap.features.routing.CostCalculator;
+import mg.mgmap.activity.mgmap.features.routing.profile.splinefunc.CubicSpline;
 import mg.mgmap.generic.util.basic.MGLog;
 
 public class CostCalculatorTwoPieceFunc implements CostCalculator {
@@ -42,7 +43,7 @@ public class CostCalculatorTwoPieceFunc implements CostCalculator {
     protected final short mKlevel;
     protected final short mSlevel;
     protected final short mBicType;
-    private final CubicSplineDouble cubicSpline;
+    private final CubicSpline cubicSpline;
 
 
     protected CostCalculatorTwoPieceFunc(short kLevel, short sLevel, short bicType) {
@@ -194,7 +195,7 @@ public class CostCalculatorTwoPieceFunc implements CostCalculator {
 
     @Override
     public long getDuration(double dist, float vertDist) {
-        return ( dist >= 0.00001) ? (long) (1000 * dist * cubicSpline.calc(vertDist/dist)) : 0;
+        return ( dist >= 0.00001) ? (long) (1000 * dist * cubicSpline.valueAt((float) (vertDist/dist))) : 0;
     }
 
  }

@@ -15,6 +15,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
+
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2;
 import mg.mgmap.activity.mgmap.features.routing.profile.ShortestDistance;
 import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
@@ -238,7 +239,7 @@ public class RoutingTest {
         for (int x=0; x<100; x++){
             System.out.printf(Locale.ENGLISH, "%s x=%03d started%n",sdf.format(new Date()),x );
 
-            RoutingProfile rp = new TrekkingBike();
+            RoutingProfile rp = new TrekkingBike(-1);
             ArrayList<GGraphTile> gGraphTiles;
             GGraphMulti multi;
             GNode gStart;
@@ -293,7 +294,7 @@ public class RoutingTest {
         for (int x=0; x<100; x++){
             System.out.printf(Locale.ENGLISH, "%s x=%03d started%n",sdf.format(new Date()),x );
 
-            RoutingProfile rp = new TrekkingBike();
+            RoutingProfile rp = new TrekkingBike(-1);
             ArrayList<GGraphTile> gGraphTiles;
             GGraphMulti multi;
             GNode gStart;
@@ -361,7 +362,7 @@ public class RoutingTest {
         GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>(""), new Pref<>(false), new Pref<>("16"));
 
         RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
-        routingEngine.setRoutingProfile(new TrekkingBike());
+        routingEngine.setRoutingProfile(new TrekkingBike(-1));
         routingEngine.refreshRequired.set(0);
 
         {
@@ -431,7 +432,7 @@ public class RoutingTest {
         GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>("BidirectionalAstarExt"), new Pref<>(false), new Pref<>("16"));
 
         RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
-        routingEngine.setRoutingProfile(new TrekkingBike());
+        routingEngine.setRoutingProfile(new TrekkingBike(-1));
         routingEngine.refreshRequired.set(0);
 
         {
@@ -505,7 +506,7 @@ public class RoutingTest {
             useQubicSplineInterpolation.setValue(false);
             GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>(""), new Pref<>(false), prefSmoothingDistance);
             RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
-            routingEngine.setRoutingProfile(new TrekkingBike());
+            routingEngine.setRoutingProfile(new TrekkingBike(-1));
             routingEngine.refreshRequired.set(0);
 
             long now1 = System.currentTimeMillis();
@@ -521,7 +522,7 @@ public class RoutingTest {
             useQubicSplineInterpolation.setValue(false);
             GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>(""), new Pref<>(false), prefSmoothingDistance);
             RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
-            routingEngine.setRoutingProfile(new TrekkingBike());
+            routingEngine.setRoutingProfile(new TrekkingBike(-1));
             routingEngine.refreshRequired.set(0);
 
             long now1 = System.currentTimeMillis();
@@ -538,7 +539,7 @@ public class RoutingTest {
             useQubicSplineInterpolation.setValue(false);
             GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>(""), new Pref<>(false), prefSmoothingDistance);
             RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
-            routingEngine.setRoutingProfile(new TrekkingBike());
+            routingEngine.setRoutingProfile(new TrekkingBike(-1));
             routingEngine.refreshRequired.set(0);
 
             long now1 = System.currentTimeMillis();
@@ -556,7 +557,7 @@ public class RoutingTest {
             useQubicSplineInterpolation.setValue(true);
             GGraphTileFactory gGraphTileFactory = new GGraphTileFactory().onCreate(wayProvider, elevationProvider, new Pref<>(false), new Pref<>(""), new Pref<>(false), prefSmoothingDistance);
             RoutingEngine routingEngine = new RoutingEngine(gGraphTileFactory, interactiveRoutingContext, new ObservableImpl());
-            routingEngine.setRoutingProfile(new TrekkingBike());
+            routingEngine.setRoutingProfile(new TrekkingBike(-1));
             routingEngine.refreshRequired.set(0);
 
             long now1 = System.currentTimeMillis();

@@ -34,7 +34,7 @@ import mg.mgmap.generic.util.basic.MGLog;
 
 @FixMethodOrder(MethodSorters.DEFAULT)
 public class RealGraphTest {
-    RoutingProfile rp = new TrekkingBike();
+    RoutingProfile rp = new TrekkingBike(100);
 
 
     /** Multiple long distance routings - just check that a route is found */

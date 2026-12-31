@@ -7,12 +7,16 @@ import mg.mgmap.generic.graph.WayAttributs;
 
 public class Hiking extends RoutingProfile {
 
+    public Hiking(int powerPercent) {
+        super(new CostCalcSplineProfile(new SplineProfileContextHiking(true,powerPercent)));
+    }
+
     public Hiking( ) {
-        super(new CostCalculatorHiking());
+        this(100);
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {
-        return new CostCalculatorHiking(wayAttributs);
+        return new CostCalcSplineHiking(wayAttributs,(CostCalcSplineProfile) profileCalculator);
     }
     @Override
     public int getIconIdActive() {
