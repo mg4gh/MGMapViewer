@@ -178,7 +178,7 @@ public class BidirectionalAStar extends DGraphAlgorithm {
                     }
                     currentCost += costToNeighbour;
 
-                    if ((source.tileIdx == target.tileIdx) && (target.tileIdx == ref.tileIdx)) break;
+                    if ((source.tileIdx == ref.tileIdx) || (target.tileIdx == ref.tileIdx)) break;
                     int bNeighbourIdx = neighbourGraphTile.oppositeNeighbour(neighbourNodeIdx,graphTile.getNbReverseIdx(aNeighbourIdx));
                     if (bNeighbourIdx == -1) break;
                     aNeighbourIdx = bNeighbourIdx;
@@ -324,10 +324,10 @@ public class BidirectionalAStar extends DGraphAlgorithm {
     }
 
     /**
-     * @baseTileIdx+baseNodeIdx specify the matchNode (or bestHeuristicNode), from where the path shell be taken
-     * @reverse gives the direction
-     * @approachModel gives the abortion criteria
-     * @calcDuration is done only for matchNode, not for (temporary) bestPath
+     * @param baseTileIdx+baseNodeIdx specify the matchNode (or bestHeuristicNode), from where the path shell be taken
+     * @param reverse gives the direction
+     * @param approachModel gives the abortion criteria
+     * @param calcDuration is done only for matchNode, not for (temporary) bestPath
      */
     @SuppressWarnings({"ConstantValue"})
     public MultiPointModelImpl getPath(int baseTileIdx, int baseNodeIdx, boolean reverse, DApproach approachModel, boolean calcDuration){
