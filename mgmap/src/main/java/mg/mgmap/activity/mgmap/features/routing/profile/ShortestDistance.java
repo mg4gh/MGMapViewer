@@ -6,7 +6,13 @@ import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
 public class ShortestDistance extends RoutingProfile {
 
     public ShortestDistance( ) {
-        super(new CostCalculatorShortestDist());
+        setPowerPercent(100);
+    }
+
+
+    @Override
+    public void setPowerPercent(int powerPercent) {
+        setCostCalculator(new CostCalculatorShortestDist());
     }
 
     @Override

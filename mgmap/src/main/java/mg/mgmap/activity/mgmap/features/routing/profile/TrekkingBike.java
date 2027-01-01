@@ -7,11 +7,16 @@ import mg.mgmap.generic.graph.WayAttributs;
 
 public class TrekkingBike extends RoutingProfile {
     public TrekkingBike( int powerPercent ) {
-        super(new CostCalcSplineProfile( new SplineProfileContextTrekkingBike(powerPercent) ));
+        setPowerPercent(powerPercent);
     }
 
     public TrekkingBike( ) {
         this(100);
+    }
+
+    @Override
+    public void setPowerPercent(int powerPercent) {
+        setCostCalculator(new CostCalcSplineProfile( new SplineProfileContextTrekkingBike(powerPercent)));
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {

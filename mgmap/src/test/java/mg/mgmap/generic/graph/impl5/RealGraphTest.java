@@ -16,6 +16,7 @@ import mg.mgmap.activity.mgmap.ExtendedMapFile;
 import mg.mgmap.activity.mgmap.MapViewerBase;
 import mg.mgmap.activity.mgmap.MultiMapDataStore;
 import mg.mgmap.activity.mgmap.features.routing.RoutingProfile;
+import mg.mgmap.activity.mgmap.features.routing.profile.Hiking;
 import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
 import mg.mgmap.application.util.ElevationProvider;
 import mg.mgmap.application.util.ElevationProviderImplHelper2;
@@ -34,7 +35,7 @@ import mg.mgmap.generic.util.basic.MGLog;
 
 @FixMethodOrder(MethodSorters.DEFAULT)
 public class RealGraphTest {
-    RoutingProfile rp = new TrekkingBike(100);
+    RoutingProfile rp = new TrekkingBike();
 
 
     /** Multiple long distance routings - just check that a route is found */
@@ -101,7 +102,7 @@ public class RealGraphTest {
 
             distance = PointModelUtil.distance(mpm1);
             System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
-
+            assert (mpm1.size() > 2);
             if (algorithm instanceof BidirectionalAStar bas){
                 assert (bas.rc == 0);
             }
@@ -156,11 +157,12 @@ public class RealGraphTest {
             graphMulti.finalizeUsage();
             graphTileFactory.serviceCache();
 
-            System.out.println("ResultPath:");
-            for (int i=0; i<mpm1.size(); i++){
-                System.out.println(" i="+i+"  "+mpm1.get(i));
-            }
+//            System.out.println("ResultPath:");
+//            for (int i=0; i<mpm1.size(); i++){
+//                System.out.println(" i="+i+"  "+mpm1.get(i));
+//            }
             distance = PointModelUtil.distance(mpm1);
+            assert(mpm1.size() > 2);
             System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
         }
         System.out.printf(Locale.ENGLISH, "************************************* end 1  *****************************************************\n");
@@ -289,5 +291,365 @@ public class RealGraphTest {
 
     }
 
+    /** Routing tests for specific cases */
+    @Test
+    public void test06_1() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
+        MGLog.setUnittest(true);
+
+        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
+        elevationProvider.getPrefBicubicInterpolation().setValue(true);
+        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
+        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
+        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
+
+        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
+        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
+        mmds.addMapDataStore(mds, false, false);
+        WayProvider wayProvider = new WayProviderHelper(mmds);
+
+        Pref<Boolean> prefWayDetails = new Pref<>(false);
+        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
+        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
+        Pref<String> prefSmoothDistance = new Pref<>("32");
+        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(null, wayProvider,elevationProvider,prefWayDetails,
+                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
+
+
+        ArrayList<DGraphTile> tiles = new ArrayList<>();
+
+        double distance;
+        {
+            // 1st Problem Hollmuth
+            PointModel pm1 = new PointModelImpl(49.365779,8.794608);
+            PointModel pm2 = new PointModelImpl(49.371844,8.795191);
+
+            DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+            assert (dpm1 != null);
+            assert (dpm1.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm1));
+
+            DApproach dpm2 = graphTileFactory.calcApproach(pm2, PointModelUtil.getCloseThreshold());
+            assert (dpm2 != null);
+            assert (dpm2.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm2));
+
+            DGraphMulti graphMulti = new DGraphMulti(graphTileFactory, tiles);
+
+            GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, rp);
+            algorithm.setRouteIntermediatesObservable(new ObservableImpl());
+            MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
+            System.out.println(algorithm.getResult());
+            graphMulti.finalizeUsage();
+            graphTileFactory.serviceCache();
+
+            distance = PointModelUtil.distance(mpm1);
+            System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
+
+            Assert.assertEquals(680.3, distance, 0.1);
+            Assert.assertEquals(7, mpm1.size());
+            if (algorithm instanceof BidirectionalAStar bas){
+                assert (bas.rc == 0);
+            }
+            for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
+        }
+    }
+
+    @Test
+    public void test06_2() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
+        MGLog.setUnittest(true);
+
+        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
+        elevationProvider.getPrefBicubicInterpolation().setValue(true);
+        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
+        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
+        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
+
+        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
+        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
+        mmds.addMapDataStore(mds, false, false);
+        WayProvider wayProvider = new WayProviderHelper(mmds);
+
+        Pref<Boolean> prefWayDetails = new Pref<>(false);
+        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
+        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
+        Pref<String> prefSmoothDistance = new Pref<>("32");
+        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(null, wayProvider,elevationProvider,prefWayDetails,
+                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
+
+
+        ArrayList<DGraphTile> tiles = new ArrayList<>();
+
+        double distance;
+        {
+            // 2nd Problem Hollmuth
+            PointModel pm1 = new PointModelImpl(49.365779,8.794608);
+            PointModel pm2 = new PointModelImpl(49.371844,8.795191);
+
+            DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+            assert (dpm1 != null);
+            assert (dpm1.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm1));
+
+            DApproach dpm2 = graphTileFactory.calcApproach(pm2, PointModelUtil.getCloseThreshold());
+            assert (dpm2 != null);
+            assert (dpm2.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm2));
+
+            DGraphMulti graphMulti = new DGraphMulti(graphTileFactory, tiles);
+
+            GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, new Hiking());
+            algorithm.setRouteIntermediatesObservable(new ObservableImpl());
+            MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
+            System.out.println(algorithm.getResult());
+            graphMulti.finalizeUsage();
+            graphTileFactory.serviceCache();
+
+            distance = PointModelUtil.distance(mpm1);
+            System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
+
+            Assert.assertEquals(680.3, distance, 0.1);
+            Assert.assertEquals(7, mpm1.size());
+            if (algorithm instanceof BidirectionalAStar bas){
+                assert (bas.rc == 0);
+            }
+            for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
+        }
+
+        {
+            // 2nd Problem Hollmuth
+            PointModel pm1 = new PointModelImpl(49.367557,8.795180);
+            PointModel pm2 = new PointModelImpl(49.370618,8.795214);
+
+            DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+            assert (dpm1 != null);
+            assert (dpm1.getApproachNode() != null);
+            DGraphTile tile1 = graphTileFactory.getGraphTile(dpm1);
+            System.out.println(tile1.getNode(dpm1.node1Idx));
+            System.out.println(dpm1.approachNode);
+            System.out.println(tile1.getNode(dpm1.node2Idx));
+            tiles.add(tile1);
+
+
+            DApproach dpm2 = graphTileFactory.calcApproach(pm2, PointModelUtil.getCloseThreshold());
+            assert (dpm2 != null);
+            assert (dpm2.getApproachNode() != null);
+            DGraphTile tile2 = graphTileFactory.getGraphTile(dpm2);
+            System.out.println(tile2.getNode(dpm2.node1Idx));
+            System.out.println(dpm2.approachNode);
+            System.out.println(tile2.getNode(dpm2.node2Idx));
+            tiles.add(tile2);
+
+            DGraphMulti graphMulti = new DGraphMulti(graphTileFactory, tiles);
+
+            GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, new Hiking());
+            algorithm.setRouteIntermediatesObservable(new ObservableImpl());
+            MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
+            System.out.println(algorithm.getResult());
+            graphMulti.finalizeUsage();
+            graphTileFactory.serviceCache();
+
+            distance = PointModelUtil.distance(mpm1);
+            System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
+            for (int i=0; i<mpm1.size(); i++) System.out.println(mpm1.get(i));
+            Assert.assertEquals(340.9, distance, 0.1);
+            Assert.assertEquals(6, mpm1.size());
+
+            if (algorithm instanceof BidirectionalAStar bas){
+                assert (bas.rc == 0);
+            }
+            for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
+        }
+    }
+
+    @Test
+    public void test06_3() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
+        MGLog.setUnittest(true);
+
+        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
+        elevationProvider.getPrefBicubicInterpolation().setValue(true);
+        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
+        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
+        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
+
+        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
+        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
+        mmds.addMapDataStore(mds, false, false);
+        WayProvider wayProvider = new WayProviderHelper(mmds);
+
+        Pref<Boolean> prefWayDetails = new Pref<>(false);
+        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
+        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
+        Pref<String> prefSmoothDistance = new Pref<>("32");
+        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(null, wayProvider,elevationProvider,prefWayDetails,
+                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
+
+
+        ArrayList<DGraphTile> tiles = new ArrayList<>();
+
+        double distance;
+        {
+            // einfache Strecke Nahe Spyrer Hof
+            PointModel pm1 = new PointModelImpl(49.396434,8.708706);
+            PointModel pm2 = new PointModelImpl(49.397147,8.705246);
+
+            DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+            assert (dpm1 != null);
+            assert (dpm1.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm1));
+
+            DApproach dpm2 = graphTileFactory.calcApproach(pm2, PointModelUtil.getCloseThreshold());
+            assert (dpm2 != null);
+            assert (dpm2.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm2));
+
+            DGraphMulti graphMulti = new DGraphMulti(graphTileFactory, tiles);
+
+            GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, rp);
+            algorithm.setRouteIntermediatesObservable(new ObservableImpl());
+            MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
+            System.out.println(algorithm.getResult());
+            graphMulti.finalizeUsage();
+            graphTileFactory.serviceCache();
+
+            distance = PointModelUtil.distance(mpm1);
+            System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
+
+            Assert.assertEquals(476.7, distance, 0.1);
+            Assert.assertEquals(52, mpm1.size());
+            if (algorithm instanceof BidirectionalAStar bas){
+                assert (bas.rc == 0);
+            }
+            for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
+        }
+    }
+
+    @Test
+    public void test06_4() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
+        MGLog.setUnittest(true);
+
+        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
+        elevationProvider.getPrefBicubicInterpolation().setValue(true);
+        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
+        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
+        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
+
+        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
+        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
+        mmds.addMapDataStore(mds, false, false);
+        WayProvider wayProvider = new WayProviderHelper(mmds);
+
+        Pref<Boolean> prefWayDetails = new Pref<>(false);
+        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
+        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
+        Pref<String> prefSmoothDistance = new Pref<>("32");
+        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(null, wayProvider,elevationProvider,prefWayDetails,
+                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
+
+
+        ArrayList<DGraphTile> tiles = new ArrayList<>();
+
+        double distance;
+        {
+            // Problemfall B45 Bammentaler Strasse
+            PointModel pm1 = new PointModelImpl(49.382485,8.788726);
+            PointModel pm2 = new PointModelImpl(49.361620,8.789067);
+
+            DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+            assert (dpm1 != null);
+            assert (dpm1.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm1));
+
+            DApproach dpm2 = graphTileFactory.calcApproach(pm2, PointModelUtil.getCloseThreshold());
+            assert (dpm2 != null);
+            assert (dpm2.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm2));
+
+            DGraphMulti graphMulti = new DGraphMulti(graphTileFactory, tiles);
+
+            GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, rp);
+            algorithm.setRouteIntermediatesObservable(new ObservableImpl());
+            MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
+            System.out.println(algorithm.getResult());
+            graphMulti.finalizeUsage();
+            graphTileFactory.serviceCache();
+
+            distance = PointModelUtil.distance(mpm1);
+            System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
+
+            Assert.assertEquals(2412.2, distance, 0.1);
+            assert (mpm1.size() > 2);
+            if (algorithm instanceof BidirectionalAStar bas){
+                assert (bas.rc == 0);
+            }
+            for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
+        }
+    }
+
+    @Test
+    public void test06_5() {
+        MGLog.logConfig.put("mg.mgmap", MGLog.Level.WARN);
+        MGLog.setUnittest(true);
+
+        ElevationProviderImplHelper2 elevationProvider = new ElevationProviderImplHelper2( new HgtProvider2() );
+        elevationProvider.getPrefBicubicInterpolation().setValue(true);
+        elevationProvider.getPrefBicubicSplineInterpolation().setValue(true);
+        File mapFile = new File("src/test/assets/map_local/Germany-South_oam.osm.map"); // !!! map is not uploaded to git (due to map size)
+        System.out.println(mapFile.getAbsolutePath()+" "+mapFile.exists());
+
+        MultiMapDataStore mmds = new MultiMapDataStore(MultiMapDataStore.DataPolicy.FAST_DETAILS);
+        ExtendedMapFile mds = new ExtendedMapFile("MAPSFORGE: Germany-South_oam.osm.map", mapFile, "de");
+        mmds.addMapDataStore(mds, false, false);
+        WayProvider wayProvider = new WayProviderHelper(mmds);
+
+        Pref<Boolean> prefWayDetails = new Pref<>(false);
+        Pref<String> prefRoutingAlgorithm = new Pref<>("BidirectionalAstarExt");
+        Pref<Boolean> prefSmooth4Routing = new Pref<>(true);
+        Pref<String> prefSmoothDistance = new Pref<>("32");
+        DGraphTileFactory graphTileFactory = new DGraphTileFactory().onCreate(null, wayProvider,elevationProvider,prefWayDetails,
+                prefRoutingAlgorithm, prefSmooth4Routing, prefSmoothDistance, Config.ZOOM_LEVEL, 1000, MapViewerBase.TILE_SIZE);
+
+
+        ArrayList<DGraphTile> tiles = new ArrayList<>();
+
+        double distance;
+        {
+            // Problemfall Heiligkreuzsteinach
+            PointModel pm1 = new PointModelImpl(49.485806,8.791403);
+            PointModel pm2 = new PointModelImpl(49.485658,8.789728);
+
+            DApproach dpm1 = graphTileFactory.calcApproach(pm1, PointModelUtil.getCloseThreshold());
+            assert (dpm1 != null);
+            assert (dpm1.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm1));
+
+            DApproach dpm2 = graphTileFactory.calcApproach(pm2, PointModelUtil.getCloseThreshold());
+            assert (dpm2 != null);
+            assert (dpm2.getApproachNode() != null);
+            tiles.add(graphTileFactory.getGraphTile(dpm2));
+
+            DGraphMulti graphMulti = new DGraphMulti(graphTileFactory, tiles);
+
+            GraphAlgorithm algorithm = graphTileFactory.getAlgorithmForGraph(graphMulti, rp);
+            algorithm.setRouteIntermediatesObservable(new ObservableImpl());
+            MultiPointModel mpm1 = algorithm.perform(dpm1, dpm2, Double.MAX_VALUE, new AtomicInteger(), new ArrayList<>());
+            System.out.println(algorithm.getResult());
+            graphMulti.finalizeUsage();
+            graphTileFactory.serviceCache();
+
+            distance = PointModelUtil.distance(mpm1);
+            System.out.printf(Locale.ENGLISH, "distance: %.1f%n", distance);
+
+            Assert.assertEquals(211.55, distance, 0.1);
+            assert (mpm1.size() > 2);
+            if (algorithm instanceof BidirectionalAStar bas){
+                assert (bas.rc == 0);
+            }
+            for (DGraphTile dGraphTile : tiles) dGraphTile.destroy();
+        }
+    }
 
 }

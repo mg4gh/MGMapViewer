@@ -7,11 +7,19 @@ import mg.mgmap.generic.model.PointModelUtil;
 public abstract class RoutingProfile {
 
     protected final String id = constructId(this.getClass());
-    protected final CostCalculator costCalculator;
+    protected CostCalculator costCalculator = null;
 
     public RoutingProfile(CostCalculator costCalculator){
         this.costCalculator = costCalculator;
     }
+
+    public RoutingProfile(){}
+
+    public void setCostCalculator(CostCalculator costCalculator) {
+        this.costCalculator = costCalculator;
+    }
+
+    public void setPowerPercent(int powerPercent){}
 
     public static String constructId(Class<?> clazz){
         return "RP_"+clazz.getSimpleName();

@@ -8,11 +8,16 @@ import mg.mgmap.generic.graph.WayAttributs;
 public class MTB_K2S3 extends RoutingProfile {
 
     public MTB_K2S3(int powerPercent ) {
-        super(new CostCalcSplineProfile( new SplineProfileContextMTB(200,300, powerPercent) ));
+        setPowerPercent(powerPercent);
     }
 
     public MTB_K2S3( ) {
         this(100);
+    }
+
+    @Override
+    public void setPowerPercent(int powerPercent) {
+        setCostCalculator(new CostCalcSplineProfile( new SplineProfileContextMTB(200,300,powerPercent) ));
     }
 
     protected CostCalculator getCostCalculator(CostCalculator profileCalculator, WayAttributs wayAttributs) {

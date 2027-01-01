@@ -30,19 +30,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import mg.mgmap.activity.mgmap.MGMapActivity;
 import mg.mgmap.activity.mgmap.features.routing.profile.Hiking;
-import mg.mgmap.activity.mgmap.features.routing.profile.Hiking_old;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S1_2F;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S2;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K1S3;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S1;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S2_2F;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K2S3;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S1;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S2;
 import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3;
-import mg.mgmap.activity.mgmap.features.routing.profile.MTB_K3S3_2F;
 import mg.mgmap.activity.mgmap.features.routing.profile.ShortestDistance;
 import mg.mgmap.activity.mgmap.features.routing.profile.TrekkingBike;
 import mg.mgmap.activity.mgmap.view.MultiMultiPointView;
@@ -121,7 +117,7 @@ public class FSRouting extends FeatureService {
     private final ArrayList<ExtendedTextView> profileETVs = new ArrayList<>();
     private final Pref<Boolean> prefRouteSavable = new Pref<>(false); // when MTL is changed
     private MultiPointView routingIntermediateMPV = null;
-
+    private final ArrayList<Pref<String>> routingProfilesPowerPercentage = new ArrayList<>();
 
     private ViewGroup dashboardRoute = null;
     private boolean runRouteCalcThread = true;
@@ -201,23 +197,18 @@ public class FSRouting extends FeatureService {
             getActivity().findViewById(R.id.routingProfiles).setVisibility(shouBeVisible?View.VISIBLE:View.INVISIBLE);
         });
         definedRoutingProfiles = new ArrayList<>();
-//        MGLog.logConfig.put(MethodHandles.lookup().lookupClass().getName().replaceFirst("\\.[^.]+$", ""), MGLog.Level.VERBOSE);
         addDefinedRoutingProfile(prefCache, new ShortestDistance(), false);
-        addDefinedRoutingProfile(prefCache, new Hiking(getRoutingProfilePowerPercent("Hiking")), true);
-        addDefinedRoutingProfile(prefCache, new MTB_K1S1(getRoutingProfilePowerPercent("MTB_K1S1")), true);
-        addDefinedRoutingProfile(prefCache, new MTB_K2S2(getRoutingProfilePowerPercent("MTB_K2S2")), true);
-        addDefinedRoutingProfile(prefCache, new MTB_K3S3(getRoutingProfilePowerPercent("MTB_K3S3")), true);
-        addDefinedRoutingProfile(prefCache, new MTB_K1S2(getRoutingProfilePowerPercent("MTB_K1S2")), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K1S3(getRoutingProfilePowerPercent("MTB_K1S3")), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K2S1(getRoutingProfilePowerPercent("MTB_K2S1")), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K2S3(getRoutingProfilePowerPercent("MTB_K2S3")), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K3S1(getRoutingProfilePowerPercent("MTB_K3S1")), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K3S2(getRoutingProfilePowerPercent("MTB_K3S2")), false);
-        addDefinedRoutingProfile(prefCache, new TrekkingBike(getRoutingProfilePowerPercent("TrekkingBike")), true);
-/*        addDefinedRoutingProfile(prefCache, new Hiking_old(), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K1S1_2F(), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K2S2_2F(), false);
-        addDefinedRoutingProfile(prefCache, new MTB_K3S3_2F(), false);*/
+        addDefinedRoutingProfile(prefCache, new Hiking(), true);
+        addDefinedRoutingProfile(prefCache, new MTB_K1S1(), true);
+        addDefinedRoutingProfile(prefCache, new MTB_K2S2(), true);
+        addDefinedRoutingProfile(prefCache, new MTB_K3S3(), true);
+        addDefinedRoutingProfile(prefCache, new MTB_K1S2(), false);
+        addDefinedRoutingProfile(prefCache, new MTB_K1S3(), false);
+        addDefinedRoutingProfile(prefCache, new MTB_K2S1(), false);
+        addDefinedRoutingProfile(prefCache, new MTB_K2S3(), false);
+        addDefinedRoutingProfile(prefCache, new MTB_K3S1(), false);
+        addDefinedRoutingProfile(prefCache, new MTB_K3S2(), false);
+        addDefinedRoutingProfile(prefCache, new TrekkingBike(), true);
 
         prefRoutingProfileId.addObserver(evt -> {
             String id = prefRoutingProfileId.getValue();
@@ -304,6 +295,20 @@ public class FSRouting extends FeatureService {
     private void addDefinedRoutingProfile(PrefCache prefCache, RoutingProfile routingProfile, boolean defaultVisibility){
         definedRoutingProfiles.add(routingProfile);
         prefCache.get(routingProfile.getId(), defaultVisibility);
+
+        String routingProfileName = routingProfile.getClass().getSimpleName();
+        Pref<String> prefPowerPercentage = getPref("FSRouting.PowerPercentage"+routingProfileName, "100");
+        prefPowerPercentage.addObserver(o-> {
+            int powerPercent = 100;
+            try {
+                powerPercent = Integer.parseInt(o.getNewValue().toString());
+            } catch (Exception e) {
+                mgLog.e(e.getMessage());
+            }
+            routingProfile.setPowerPercent(powerPercent);
+        });
+        prefPowerPercentage.onChange();
+        routingProfilesPowerPercentage.add(prefPowerPercentage);
     }
 
     private RoutingProfile getRoutingProfile(String routingProfileId) {
@@ -415,6 +420,8 @@ public class FSRouting extends FeatureService {
             FSRouting.this.notifyAll();
         }
         prefRoutingProfileId.deleteObservers();
+        for (Pref<String> pref : routingProfilesPowerPercentage) pref.deleteObservers();
+        routingProfilesPowerPercentage.clear();
     }
 
     @Override
@@ -523,17 +530,6 @@ public class FSRouting extends FeatureService {
         }
     }
 
-    private int getRoutingProfilePowerPercent(String ProfileName){
-        int powerPercent = 100;
-        String PrefValue = getPref("FSRouting.PowerPercentage"+ProfileName, "100").getValue();
-        try {
-            powerPercent = (int) Double.parseDouble(PrefValue);
-        } catch (NumberFormatException e) {
-            mgLog.e(e);
-        }
-        return powerPercent;
-    }
-    
     public class AdvancedMtlSupportProvider implements FSMarker.MtlSupportProvider{
         @Override
         public TrackLogRefApproach getBestDistance(WriteableTrackLog mtl, PointModel pm, double threshold) {
